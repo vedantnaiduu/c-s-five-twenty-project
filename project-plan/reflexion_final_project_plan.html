@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS 520 Final Project Plan - Reflexion</title>
+<style>
+  @page { size: Letter; margin: 0.34in 0.46in 0.38in; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #111827;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8.75pt;
+    line-height: 1.24;
+  }
+  .eyebrow {
+    color: #1d4ed8;
+    font-size: 6.7pt;
+    font-weight: 700;
+    letter-spacing: .09em;
+    margin: 0 0 2px;
+  }
+  h1 {
+    color: #0f2747;
+    font-size: 17.2pt;
+    line-height: 1.06;
+    margin: 0 0 3px;
+    letter-spacing: -.015em;
+  }
+  .subtitle { color: #334155; font-size: 8.6pt; margin: 0 0 5px; }
+  .subtitle a, a { color: #1d4ed8; text-decoration: none; }
+  .rule { border: 0; border-top: 1px solid #e2e8f0; margin: 0 0 5px; }
+  .scope {
+    color: #0f2747;
+    background: #eff6ff;
+    border: .6px solid #bfdbfe;
+    border-radius: 3px;
+    padding: 5px 7px;
+    margin: 0 0 4px;
+  }
+  h2 {
+    color: #1d4ed8;
+    font-size: 9.8pt;
+    line-height: 1.05;
+    margin: 5px 0 2px;
+    letter-spacing: .015em;
+  }
+  p { margin: 0 0 2px; }
+  .rq { padding-left: 17px; text-indent: -17px; margin-bottom: 2px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 8.05pt; }
+  .refs { color: #475569; font-size: 7.05pt; line-height: 1.2; margin-bottom: 0; }
+  footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: -0.24in;
+    color: #64748b;
+    border-top: .6px solid #cbd5e1;
+    padding-top: 3px;
+    font-size: 6.2pt;
+  }
+  .page { float: right; }
+</style>
+</head>
+<body>
+  <div class="eyebrow">CS 520 FINAL PROJECT PLAN</div>
+  <h1>Reproducing and Stress-Testing Reflexion for Code Generation</h1>
+  <p class="subtitle">
+    <b>Original study:</b> Shinn et al., <i>Reflexion: Language Agents with Verbal Reinforcement Learning</i>
+    (NeurIPS 2023).<br>
+    <b>Student project team:</b> Vedant, Adit, Amal, and Reeshab. <b>Workspace:</b>
+    <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a>.
+  </p>
+  <hr class="rule">
+
+  <p class="scope"><b>Scope.</b> We will replicate the paper's Python programming experiments, where correctness is independently executable, rather than the ALFWorld and HotPotQA studies. Reflexion keeps model weights fixed and conditions each new attempt on generated-test feedback plus a verbal diagnosis of the previous failure.</p>
+
+  <h2>DATASETS, MODELS, AND CODE</h2>
+  <p><b>Paper artifact.</b> We will pin the official MIT-licensed repository <a href="https://github.com/noahshinn/reflexion">noahshinn/reflexion</a> at commit <code>218cf0e</code>. Its released result logs contain 164 HumanEval-Python tasks and 397 MBPP-Python tasks; the benchmark conversion code loads <a href="https://github.com/nuprl/MultiPL-E">nuprl/MultiPL-E</a>, whose sources are OpenAI HumanEval and Google MBPP. We will reconstruct the exact evaluated rows from the logs, verify task identity against the upstream repositories, and publish file hashes and an immutable manifest.</p>
+  <p><b>Extension data and implementation.</b> Final candidates will also be evaluated - never trained or prompted - on <a href="https://github.com/evalplus/evalplus">EvalPlus v0.3.1</a> HumanEval+/MBPP+ tests (approximately 80x/35x the original test counts) for matching task IDs. We will adapt the released prompts and loop to the Apache-2.0 <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct">Qwen2.5-Coder-7B-Instruct</a> model at a fixed model revision; all adapters, configs, raw trajectories, and analysis scripts will live in our team repository.</p>
+
+  <h2>RESEARCH QUESTIONS</h2>
+  <p>The paper does not number research questions; we operationalize its programming claims as follows:</p>
+  <p class="rq"><b>R1 - artifact replication.</b> Can we recompute the paper's reported HumanEval (91.0%) and MBPP (77.1%) Reflexion pass@1 results and its generated-test error analysis from the released logs, and account for any disagreement with the reported baselines?</p>
+  <p class="rq"><b>R2 - behavioral replication.</b> With a pinned, currently runnable code model, does full Reflexion improve final pass@1 over one-shot generation on HumanEval, and does the paper's MBPP regression recur when generated tests produce false positives?</p>
+  <p class="rq"><b>E1 - causal extension.</b> Under the same five-attempt model-call budget and the same pre-generated internal tests, does verbal self-reflection outperform iterative retry that receives execution feedback but no reflection?</p>
+  <p class="rq"><b>E2 - robustness/efficiency extension.</b> Do gains survive the stronger EvalPlus tests, and what do improvement, regression, token, runtime, and generated-test false-positive/false-negative rates reveal about when Reflexion helps or harms?</p>
+
+  <h2>EXPERIMENTS AND ANALYSIS</h2>
+  <p><b>1. Reproduce artifacts:</b> parse the four released Python baseline/Reflexion logs; recompute task counts, final pass@1, trial-by-trial success, and test confusion matrices; compare every value with Tables 1-2. <b>2. Controlled rerun:</b> on the exact reconstructed HumanEval and MBPP inputs, run three fixed seeds for (A) one-shot Base, (B) budget-matched Retry without a verbal reflection, and (C) full Reflexion. Temperature, prompt templates, one-sample external submission, five-attempt ceiling, stopping rule, and generated tests will be frozen before evaluation. <b>3. Held-out evaluation:</b> execute only the final candidate on original hidden tests and then matching EvalPlus tests; no hidden test output enters the agent loop. Report paired differences with 95% bootstrap confidence intervals and McNemar tests, plus per-task transitions (fail-to-pass and pass-to-fail) and tokens/runtime per solved task.</p>
+
+  <h2>RISKS AND MITIGATIONS</h2>
+  <p><b>Model/API drift:</b> the original unversioned <code>gpt-4</code> endpoint cannot be recreated exactly; separate log-level reproduction from the open-model rerun and make no claim of bit-for-bit replication. <b>Artifact mismatch:</b> the pinned repository's current HumanEval JSONL has 161 rows while its paper log has 164, and the paper describes up to six generated tests while the released Python path calls for one; preserve hashes and run one-vs-six-test sensitivity analyses. <b>Leakage/overfitting:</b> keep canonical and EvalPlus tests inaccessible until final evaluation. <b>Unsafe generated code:</b> run each candidate in a disposable Docker container with no network/secrets, read-only inputs, and CPU, memory, process, and wall-clock limits. <b>Compute/nondeterminism:</b> pilot 20 tasks, checkpoint every trajectory, cache model weights, fix seeds and dependency versions, and complete the full paired dataset before adding optional analyses.</p>
+
+  <h2>VERIFIED PRIMARY SOURCES</h2>
+  <p class="refs">[1] Shinn et al., NeurIPS 2023 / arXiv:2303.11366v4. &nbsp; [2] github.com/noahshinn/reflexion. &nbsp; [3] github.com/openai/human-eval. &nbsp; [4] github.com/google-research/google-research/tree/master/mbpp. &nbsp; [5] github.com/nuprl/MultiPL-E. &nbsp; [6] github.com/evalplus/evalplus. &nbsp; [7] huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct.</p>
+
+  <footer>CS 520 Final Project Plan | Reflexion replication and extension <span class="page">1 / 1</span></footer>
+</body>
+</html>
