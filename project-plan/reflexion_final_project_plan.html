@@ -1,8 +1,5 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>CS 520 Final Project Plan - Reflexion</title>
+<html lang="en"><head><meta charset="utf-8"><title>CS 520 Final Project Plan - Reflexion</title>
 <style>
   @page { size: Letter; margin: 0.34in 0.46in 0.38in; }
   * { box-sizing: border-box; }
@@ -10,7 +7,7 @@
     margin: 0;
     color: #111827;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 8.75pt;
+    font-size: 8.35pt;
     line-height: 1.24;
   }
   .eyebrow {
@@ -60,41 +57,38 @@
     font-size: 6.2pt;
   }
   .page { float: right; }
+  table { border-collapse: collapse; width: 100%; margin: 2px 0 3px; font-size: 7.7pt; }
+  th, td { border: .5px solid #cbd5e1; padding: 1px 4px; text-align: left; }
+  th { background: #eff6ff; color: #0f2747; }
 </style>
 </head>
 <body>
-  <div class="eyebrow">CS 520 FINAL PROJECT PLAN</div>
-  <h1>Reproducing and Stress-Testing Reflexion for Code Generation</h1>
-  <p class="subtitle">
-    <b>Original study:</b> Shinn et al., <i>Reflexion: Language Agents with Verbal Reinforcement Learning</i>
-    (NeurIPS 2023).<br>
-    <b>Student project team:</b> Vedant, Adit, Amal, and Reeshab. <b>Workspace:</b>
-    <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a>.
-  </p>
-  <hr class="rule">
-
-  <p class="scope"><b>Scope.</b> We will replicate the paper's Python programming experiments, where correctness is independently executable, rather than the ALFWorld and HotPotQA studies. Reflexion keeps model weights fixed and conditions each new attempt on generated-test feedback plus a verbal diagnosis of the previous failure.</p>
-
-  <h2>DATASETS, MODELS, AND CODE</h2>
-  <p><b>Paper artifact.</b> We will pin the official MIT-licensed repository <a href="https://github.com/noahshinn/reflexion">noahshinn/reflexion</a> at commit <code>218cf0e</code>. Its released result logs contain 164 HumanEval-Python tasks and 397 MBPP-Python tasks; the benchmark conversion code loads <a href="https://github.com/nuprl/MultiPL-E">nuprl/MultiPL-E</a>, whose sources are OpenAI HumanEval and Google MBPP. We will reconstruct the exact evaluated rows from the logs, verify task identity against the upstream repositories, and publish file hashes and an immutable manifest.</p>
-  <p><b>Extension data and implementation.</b> Final candidates will also be evaluated - never trained or prompted - on <a href="https://github.com/evalplus/evalplus">EvalPlus v0.3.1</a> HumanEval+/MBPP+ tests (approximately 80x/35x the original test counts) for matching task IDs. We will adapt the released prompts and loop to the Apache-2.0 <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct">Qwen2.5-Coder-7B-Instruct</a> model at a fixed model revision; all adapters, configs, raw trajectories, and analysis scripts will live in our team repository.</p>
-
-  <h2>RESEARCH QUESTIONS</h2>
-  <p>The paper does not number research questions; we operationalize its programming claims as follows:</p>
-  <p class="rq"><b>R1 - artifact replication.</b> Can we recompute the paper's reported HumanEval (91.0%) and MBPP (77.1%) Reflexion pass@1 results and its generated-test error analysis from the released logs, and account for any disagreement with the reported baselines?</p>
-  <p class="rq"><b>R2 - behavioral replication.</b> With a pinned, currently runnable code model, does full Reflexion improve final pass@1 over one-shot generation on HumanEval, and does the paper's MBPP regression recur when generated tests produce false positives?</p>
-  <p class="rq"><b>E1 - causal extension.</b> Under the same five-attempt model-call budget and the same pre-generated internal tests, does verbal self-reflection outperform iterative retry that receives execution feedback but no reflection?</p>
-  <p class="rq"><b>E2 - robustness/efficiency extension.</b> Do gains survive the stronger EvalPlus tests, and what do improvement, regression, token, runtime, and generated-test false-positive/false-negative rates reveal about when Reflexion helps or harms?</p>
-
-  <h2>EXPERIMENTS AND ANALYSIS</h2>
-  <p><b>1. Reproduce artifacts:</b> parse the four released Python baseline/Reflexion logs; recompute task counts, final pass@1, trial-by-trial success, and test confusion matrices; compare every value with Tables 1-2. <b>2. Controlled rerun:</b> on the exact reconstructed HumanEval and MBPP inputs, run three fixed seeds for (A) one-shot Base, (B) budget-matched Retry without a verbal reflection, and (C) full Reflexion. Temperature, prompt templates, one-sample external submission, five-attempt ceiling, stopping rule, and generated tests will be frozen before evaluation. <b>3. Held-out evaluation:</b> execute only the final candidate on original hidden tests and then matching EvalPlus tests; no hidden test output enters the agent loop. Report paired differences with 95% bootstrap confidence intervals and McNemar tests, plus per-task transitions (fail-to-pass and pass-to-fail) and tokens/runtime per solved task.</p>
-
-  <h2>RISKS AND MITIGATIONS</h2>
-  <p><b>Model/API drift:</b> the original unversioned <code>gpt-4</code> endpoint cannot be recreated exactly; separate log-level reproduction from the open-model rerun and make no claim of bit-for-bit replication. <b>Artifact mismatch:</b> the pinned repository's current HumanEval JSONL has 161 rows while its paper log has 164, and the paper describes up to six generated tests while the released Python path calls for one; preserve hashes and run one-vs-six-test sensitivity analyses. <b>Leakage/overfitting:</b> keep canonical and EvalPlus tests inaccessible until final evaluation. <b>Unsafe generated code:</b> run each candidate in a disposable Docker container with no network/secrets, read-only inputs, and CPU, memory, process, and wall-clock limits. <b>Compute/nondeterminism:</b> pilot 20 tasks, checkpoint every trajectory, cache model weights, fix seeds and dependency versions, and complete the full paired dataset before adding optional analyses.</p>
-
-  <h2>VERIFIED PRIMARY SOURCES</h2>
-  <p class="refs">[1] Shinn et al., NeurIPS 2023 / arXiv:2303.11366v4. &nbsp; [2] github.com/noahshinn/reflexion. &nbsp; [3] github.com/openai/human-eval. &nbsp; [4] github.com/google-research/google-research/tree/master/mbpp. &nbsp; [5] github.com/nuprl/MultiPL-E. &nbsp; [6] github.com/evalplus/evalplus. &nbsp; [7] huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct.</p>
-
-  <footer>CS 520 Final Project Plan | Reflexion replication and extension <span class="page">1 / 1</span></footer>
+<p class="eyebrow">CS 520 FINAL PROJECT PLAN (REVISED NOV 4, 2026)</p>
+<h1>Replicating Reflexion and Adding a Test Checker Agent</h1>
+<p class="subtitle">Original study: Shinn et al., <em>Reflexion: Language Agents with Verbal Reinforcement Learning</em> (NeurIPS 2023). Team: Vedant, Adit, Amal, Reeshab. <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a></p>
+<hr class="rule">
+<div class="scope"><strong>What changed and why.</strong> GPT-4's dated versions were shut down (Mar 26 and Oct 23, 2026), so we cannot rerun the paper. We replicate from its saved GPT-4 answers. The extension studies what agents should pass to each other after a test fails: Reflexion's generated tests are often wrong, so a retry can break correct code. <strong>Please confirm that replication from saved answers is acceptable.</strong></div>
+<h2>DATASETS, MODELS, AND CODE</h2>
+<p><strong>Replication:</strong> <code>noahshinn/reflexion</code> at commit <code>218cf0e</code>: saved GPT-4 answers for HumanEval-Python (164 tasks) and MBPP-Python (397). <strong>Added benchmark:</strong> EvalPlus HumanEval+ v0.1.10 and MBPP+ v0.2.0, used only for scoring. <strong>Extension:</strong> the paper's prompts on Qwen2.5-Coder-7B (Ollama digest <code>dae161e27b0e</code>), run locally on an M2 Max with 64 GB; no API cost.</p>
+<h2>RESEARCH QUESTIONS</h2>
+<p class="rq"><strong>RP1 (replicate).</strong> Do the paper's pass rates match its saved logs and a clean rerun of its saved answers? <em>So far:</em> MBPP flags match exactly (80.1&rarr;77.1%); rerun gives 81.6&rarr;78.3%. HumanEval's paper baseline does not: 80.1% in the table, 86.0% in the log, 86.6&rarr;90.2% on rerun (paper 91.0; 14 Reflexion failures have no saved code).</p>
+<p class="rq"><strong>RP2 (replicate).</strong> The paper blames MBPP's drop on tests that pass wrong code (false positives, 16.3%). Do the logs agree? <em>So far:</em> 27/248 answers with no reflection fail, but no baseline passed those tasks; among reflected tasks both baselines pass, 28/98 fail after reflection. This points to tests rejecting good code. Test validity is not yet audited.</p>
+<p class="rq"><strong>E1 (robustness).</strong> Do the gains survive paired tests and stronger tests? <em>So far:</em> neither change is significant (HumanEval p=.146, MBPP p=.066); on EvalPlus, 79.9&rarr;82.9% and 70.7&rarr;69.6% (MBPP n=355).</p>
+<p class="rq"><strong>E2 (agent messages).</strong> Which message to the Programmer (raw output, reflection plus output, reflection only) best (a) keeps correct code after a <em>false alarm</em> (wrong test) and (b) fixes broken code after a <em>real alarm</em> (right test)?</p>
+<p class="rq"><strong>E3 (new agent).</strong> Can a Test Checker placed between tests and Programmer tell wrong tests from right ones, and does it beat one-retry reflection? Compared: an <em>opinion</em> checker (reads the description and test) and a <em>run-it</em> checker (writes 3 fresh solutions without seeing the test or code, runs them on the failing input, sides with whichever gets more votes; ties mean retry).</p>
+<h2>EXPERIMENTS AND ANALYSIS</h2>
+<p><strong>RP1, RP2, E1:</strong> rerun saved answers in a no-network sandbox; paired McNemar tests with bootstrap 95% CIs, against the paper's tables. <strong>E2, E3:</strong> one retry per failure, 3 seeds averaged within task; task is the unit. <em>Matched set (E3 primary):</em> tasks GPT-4 failed, all tests written by Qwen; false alarm = reference solution + test it fails, real alarm = GPT-4's wrong answer + test the reference passes and that answer fails. Of the first 21 tasks checked (all HumanEval), 10 yield a real alarm and 14 a false alarm; 65 tasks exist. <em>Broad set (E2, secondary for E3):</em> about 180 false alarms on any task; about 100 real alarms from hidden tests (65; 49 used in pilots, reported with and without) and EvalPlus (scored on EvalPlus only). Score on EvalPlus and hidden tests minus the shown test. <em>Decision rule:</em> m&middot;kept + (1&minus;m)&middot;fixed, m = share of first failures on correct code, estimated from logs and swept 0&ndash;1; Holm over named checker-vs-reflection comparisons. <em>Real-loop check:</em> full 5-try loop with and without the checker, 30 tasks, 1 seed. About 8,500 calls, roughly 28 hours at the pilot's 11.8 s/call.</p>
+<p><strong>Pilot (two separate 40-task runs, 20 false and 20 real alarms; bars set beforehand).</strong> Small, one retry seed, arms not matched by task or test author. Run 2's real arm changed mid-run to 19 GPT-4 + 1 Qwen because Qwen failures were rare.</p>
+<table>
+<tr><th>Checker</th><th>Called wrong test wrong (bar &ge;10/20)</th><th>Called right test wrong (bar &le;5/20)</th><th>Result</th></tr>
+<tr><td>Opinion (run 1; run 2)</td><td>15; 13</td><td>14; 16</td><td>Fails: no separation</td></tr>
+<tr><td>Run-it, 3 votes (run 2)</td><td>19</td><td>5</td><td>Passes, exactly at the limit</td></tr>
+</table>
+<p>Run 2 on EvalPlus: one-retry reflection kept 16/20 and fixed 4/20; checker then reflection kept 20/20 and fixed 3/20; checker then a fresh solution that passes the test (chosen after the run) kept 20/20 and fixed 8/20.</p>
+<h2>RISKS AND MITIGATIONS</h2>
+<p><strong>Saved-answer replication rejected:</strong> extend rescoring to the repo's saved Rust and LeetcodeHard logs, with Qwen only as a labeled sanity check. <strong>Fresh solutions share the code's mistake</strong> (all 5 wrongly flagged real alarms): count blocked fixes as a cost; 5 votes did not help. <strong>Checker only detects easy tasks:</strong> the matched set controls task and test author. <strong>Matched set too small:</strong> generate tests with more seeds; report yield. <strong>Qwen repairing GPT-4 code:</strong> Qwen's own first answers failed only 6 of 114 tasks, so we state this limit. <strong>Few fixes, low power:</strong> simulated power at 100 real alarms is 77% for a 20-point gain, 23% for 10, so E2 reports effect sizes. <strong>Not really "communication":</strong> we report the checker as a gate and compare what each route passes on. <strong>Overlap:</strong> prior work validates tests with semantic entropy [4] and compares repair with resampling [5]; literature check by Nov 12. <strong>Unsafe code, crashes:</strong> no-network sandbox with CPU limits; resumable runs that log and skip tasks on Ollama errors.</p>
+<h2>TEAM AND SCHEDULE (PROPOSED)</h2>
+<p><strong>Vedant:</strong> replication, overnight runs, integration. <strong>Adit:</strong> harness, hand-offs, checkers. <strong>Amal:</strong> task sets, hand-audit of wrong tests. <strong>Reeshab:</strong> statistics, literature. <strong>Nov 5</strong> check-in; <strong>Nov 6&ndash;12</strong> build and freeze; <strong>Nov 13&ndash;22</strong> runs; <strong>Nov 23&ndash;Dec 6</strong> analysis; <strong>Dec 7&ndash;12</strong> report; <strong>Dec 13&ndash;15</strong> buffer (due Dec 15).</p>
+<p class="refs">[1] arXiv:2303.11366. [2] github.com/noahshinn/reflexion. [3] github.com/evalplus/evalplus. [4] Semantic-entropy test validation, arXiv:2411.08254. [5] Repair or Resample, arXiv:2608.25920. [6] OpenAI deprecations page.</p>
 </body>
 </html>
