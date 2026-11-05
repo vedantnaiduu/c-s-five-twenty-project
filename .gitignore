@@ -4,3 +4,12 @@
 *.pem
 __pycache__/
 tmp/
+
+# Downloaded inputs and local environment
+.venv/
+data/
+.pytest_cache/
+# Pilot runs are kept out of the repo at the team's request
+pilot/
+pilots/
+loop/.lock

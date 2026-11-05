@@ -1,0 +1,193 @@
+{
+ "e3": {
+  "humaneval": {
+   "evalplus": {
+    "base_pct": 79.9,
+    "broken": 6,
+    "diff_ci_points": [
+     -1.8,
+     7.9
+    ],
+    "fixed": 11,
+    "mcnemar_p": 0.332,
+    "n": 164,
+    "reflexion_pct": 82.9
+   },
+   "hidden": {
+    "base_pct": 86.6,
+    "broken": 3,
+    "diff_ci_points": [
+     -0.6,
+     7.9
+    ],
+    "fixed": 9,
+    "mcnemar_p": 0.146,
+    "n": 164,
+    "reflexion_pct": 90.2
+   }
+  },
+  "mbpp": {
+   "evalplus": {
+    "base_pct": 70.7,
+    "broken": 23,
+    "diff_ci_points": [
+     -4.8,
+     2.5
+    ],
+    "fixed": 19,
+    "mcnemar_p": 0.644,
+    "n": 355,
+    "reflexion_pct": 69.6
+   },
+   "hidden": {
+    "base_pct": 81.6,
+    "broken": 28,
+    "diff_ci_points": [
+     -6.5,
+     0.0
+    ],
+    "fixed": 15,
+    "mcnemar_p": 0.066,
+    "n": 397,
+    "reflexion_pct": 78.3
+   }
+  }
+ },
+ "other_logs": {
+  "humaneval_rs_hard50": {
+   "base": {
+    "file_rows": 50,
+    "pct": 60.0,
+    "solved": 30
+   },
+   "reflexion": {
+    "file_rows": 50,
+    "pct": 68.0,
+    "solved": 34
+   }
+  },
+  "leetcode_py": {
+   "base": {
+    "file_rows": 40,
+    "pct": 10.0,
+    "solved": 4
+   },
+   "reflexion": {
+    "file_rows": 40,
+    "pct": 5.0,
+    "solved": 2
+   }
+  },
+  "mbpp_rs": {
+   "base": {
+    "file_rows": 354,
+    "pct": 71.2,
+    "solved": 252
+   },
+   "reflexion": {
+    "file_rows": 354,
+    "pct": 75.7,
+    "solved": 268
+   }
+  }
+ },
+ "paper": {
+  "humaneval": {
+   "base": 80.1,
+   "fn_rate": 40.0,
+   "fp_rate": 1.4,
+   "reflexion": 91.0,
+   "text_base": 82.0
+  },
+  "humaneval_rs_hard50": {
+   "base": 60.0,
+   "reflexion": 68.0
+  },
+  "mbpp": {
+   "base": 80.1,
+   "fn_rate": 59.0,
+   "fp_rate": 16.3,
+   "reflexion": 77.1
+  },
+  "mbpp_rs": {
+   "base": 70.9,
+   "reflexion": 75.4
+  }
+ },
+ "rp1": {
+  "humaneval": {
+   "flag_flips_base": 1,
+   "flag_flips_reflexion": 2,
+   "logged_base_pct": 86.0,
+   "logged_base_solved": 141,
+   "logged_reflexion_pct": 91.5,
+   "logged_reflexion_solved": 150,
+   "n": 164,
+   "reflexion_empty_answers": 14,
+   "reflexion_logged_failures": 14,
+   "rerun_base_pct": 86.6,
+   "rerun_reflexion_pct": 90.2
+  },
+  "mbpp": {
+   "flag_flips_base": 6,
+   "flag_flips_reflexion": 5,
+   "logged_base_pct": 80.1,
+   "logged_base_solved": 318,
+   "logged_reflexion_pct": 77.1,
+   "logged_reflexion_solved": 306,
+   "n": 397,
+   "reflexion_empty_answers": 0,
+   "reflexion_logged_failures": 91,
+   "rerun_base_pct": 81.6,
+   "rerun_reflexion_pct": 78.3
+  }
+ },
+ "rp2": {
+  "he_no_reflection": 134,
+  "he_no_reflection_failed": 0,
+  "he_no_reflection_failed_pct": 0.0,
+  "he_reference_checked": 164,
+  "he_reference_rejected_by_gpt4_tests": 68,
+  "he_reflections_sent": 30,
+  "mbpp_broken_tasks": [
+   "mbpp_100_next_smallest_palindrome",
+   "mbpp_103_eulerian_num",
+   "mbpp_106_add_lists",
+   "mbpp_126_sum",
+   "mbpp_160_find_solution",
+   "mbpp_18_remove_dirty_chars",
+   "mbpp_242_count_charac",
+   "mbpp_260_newman_prime",
+   "mbpp_271_even_Power_Sum",
+   "mbpp_285_text_match_two_three",
+   "mbpp_409_min_product_tuple",
+   "mbpp_415_max_Product",
+   "mbpp_422_find_Average_Of_Cube",
+   "mbpp_434_text_match_one",
+   "mbpp_453_sumofFactors",
+   "mbpp_475_sort_counter",
+   "mbpp_478_remove_lowercase",
+   "mbpp_56_checks",
+   "mbpp_579_find_dissimilar",
+   "mbpp_638_wind_chill",
+   "mbpp_6_differ_At_One_Bit_Pos",
+   "mbpp_731_lateralsurface_cone",
+   "mbpp_738_geometric_sum",
+   "mbpp_756_text_match_zero_one",
+   "mbpp_773_occurance_substring",
+   "mbpp_783_rgb_to_hsv",
+   "mbpp_787_text_match_three",
+   "mbpp_791_remove_nested"
+  ],
+  "mbpp_no_reflection": 248,
+  "mbpp_no_reflection_failed": 27,
+  "mbpp_no_reflection_failed_baseline_passed": 0,
+  "mbpp_no_reflection_failed_pct": 10.9,
+  "mbpp_reflected_both_baselines_fail": 47,
+  "mbpp_reflected_both_baselines_fail_gained": 12,
+  "mbpp_reflected_both_baselines_pass": 98,
+  "mbpp_reflected_both_baselines_pass_failed": 28,
+  "mbpp_reflections_sent": 149,
+  "mbpp_tasks": 397
+ }
+}

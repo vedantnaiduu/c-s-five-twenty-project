@@ -1,0 +1,134 @@
+import json
+
+import pytest
+
+from lab import agents, analysis, experiments, scoring, stats
+from lab.sandbox import exec_test, passes, PRELUDE
+
+
+CODE = "def add(a, b):\n    return a + b\n"
+
+
+def test_exec_test_pass_and_fail_output():
+    assert exec_test(CODE, "assert add(1, 2) == 3") == (True, "")
+    assert exec_test(CODE, "assert add(1, 2) == 4") == (False, "3")
+
+
+def test_exec_test_timeout():
+    assert exec_test("def f():\n    while True: pass\n", "assert f() == 1", timeout=1) == (False, "TIMEOUT")
+
+
+def test_sandbox_blocks_network_and_home_writes():
+    code = "import socket\nsocket.create_connection(('1.1.1.1', 80), 2)\n"
+    assert not passes(code, 10)
+    assert not passes("open('/Users/Shared/_lab_probe', 'w')\n", 10)
+
+
+def test_judged_wrong_ties_retry():
+    assert agents.judged_wrong(["code", "code", "other"])
+    assert not agents.judged_wrong(["code", "test", "other"])
+    assert not agents.judged_wrong(["other", "other", "other"])
+
+
+def test_votes_categories():
+    right = "def add(a, b):\n    return a + b\n"
+    other = "def add(a, b):\n    return 0\n"
+    assert agents.votes([right, other, ""], "assert add(1, 2) == 4", "3") == ["code", "other", "none"]
+    assert agents.votes([right], "assert add(1, 2) == 3", "9") == ["test"]
+
+
+def test_parse_code_and_message_inputs():
+    assert agents.parse_code("x\n```python\nprint(1)\n```") == "print(1)"
+    assert agents.message_inputs("reflection_only", "fb", "r") == (agents.NOT_AVAILABLE, "r")
+    assert agents.message_inputs("raw", "fb", "r") == ("fb", agents.NOT_AVAILABLE)
+
+
+def test_holm_and_sign_flip():
+    assert stats.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+    assert stats.sign_flip_p([0] * 30, [1] * 30) < 0.001
+    assert stats.sign_flip_p([1, 0], [1, 0]) == 1.0
+
+
+def test_breaker():
+    b = experiments.Breaker(2, 100)
+    assert not b.fail()
+    b.ok()
+    assert not b.fail()
+    assert b.fail()
+
+
+class Fake:
+    """Scripted model: returns an answer based on which agent the prompt is for."""
+    def __init__(self):
+        self.calls = 0
+
+    def chat(self, messages, seed, max_tokens=900, temperature=0.2):
+        self.calls += 1
+        system = messages[0]["content"]
+        if "review automatically" in system:
+            return "VERDICT: TEST_WRONG"
+        if "self-reflection" in messages[-1]["content"]:
+            return "reflection text"
+        return "```python\ndef add(a, b):\n    return a + b\n```"
+
+
+def test_run_alarm_produces_all_messages():
+    pytest.importorskip("lab.prompts")
+    task = {"prompt": "def add(a, b):\n    pass\n", "name": "t"}
+    alarm = {"id": "a", "code": CODE, "passing": ["assert add(1, 1) == 2"], "test": "assert add(1, 2) == 4", "output": "3"}
+    row = experiments.run_alarm(Fake(), task, alarm, 1)
+    assert set(row["codes"]) == set(agents.MESSAGES)
+    assert row["opinion"] == "TEST_WRONG" and row["reflection"] == "reflection text"
+
+
+def test_full_loop_checker_clears_wrong_test_and_keeps_code():
+    task = {"prompt": "def add(a, b):\n    pass\n"}
+    tests = ["assert add(1, 1) == 2", "assert add(1, 2) == 4"]
+    voters = [CODE, CODE, CODE]
+    fake = Fake()
+    out = experiments.run_full_loop(fake, task, CODE, tests, 1, True, voters)
+    assert out["stop"] == "checker_cleared" and out["code"] == CODE and fake.calls == 0
+    plain = experiments.run_full_loop(Fake(), task, CODE, tests, 1, False, voters)
+    assert plain["stop"] == "attempts_exhausted" and len(plain["trace"]) == 4
+
+
+def _fixture():
+    alarms = [
+        {"id": "f1", "arm": "false", "set": "primary", "source": "qwen", "task": "t1", "code": "REF1", "test": "T", "output": "O", "passing": [], "shown_raw": None},
+        {"id": "r1", "arm": "real", "set": "primary", "source": "qwen", "task": "t2", "code": "BAD2", "test": "T", "output": "O", "passing": [], "shown_raw": None},
+    ]
+    rows = [
+        {"alarm": "f1", "seed": 1, "reflection": "", "opinion": "TEST_RIGHT", "codes": {"raw": "REF1", "reflection_plus": "BROKE1", "reflection_only": "BROKE1"}},
+        {"alarm": "r1", "seed": 1, "reflection": "", "opinion": "TEST_WRONG", "codes": {"raw": "BAD2", "reflection_plus": "GOOD2", "reflection_only": "BAD2"}},
+    ]
+    votes = [{"alarm": "f1", "seed": 1, "votes": ["code", "code", "code"]}, {"alarm": "r1", "seed": 1, "votes": ["test", "other", "code"]}]
+    fresh = [{"task": "t1", "seed": 1, "solutions": ["REF1", "REF1", "REF1"]}, {"task": "t2", "seed": 1, "solutions": ["GOOD2", "BAD2", "BAD2"]}]
+    good = {("t1", "REF1"), ("t2", "GOOD2")}
+    scores = []
+    for task, code in [("t1", "REF1"), ("t1", "BROKE1"), ("t2", "BAD2"), ("t2", "GOOD2")]:
+        ok = (task, code) in good
+        scores.append({"key": scoring.code_key(task, None, code), "task": task, "hidden": ok, "hidden_except": ok, "evalplus": ok})
+    return alarms, rows, votes, fresh, scores
+
+
+def test_routes_score_correctly():
+    alarms, rows, votes, fresh, scores = _fixture()
+    o = analysis.outcomes(alarms, rows, votes, fresh, analysis.Scores(scores), "evalplus")
+    assert o["f1"]["reflection_plus"] == 0.0 and o["f1"]["raw"] == 1.0
+    assert o["f1"]["runit_then_reflection"] == 1.0 and o["f1"]["opinion_then_reflection"] == 0.0
+    assert o["r1"]["reflection_plus"] == 1.0 and o["r1"]["never_change"] == 0.0
+    assert o["r1"]["opinion_then_reflection"] == 0.0
+    assert o["r1"]["runit_then_fresh"] == 1.0
+    result = analysis.analyze(alarms, rows, votes, fresh, scores, [], 0.5)
+    assert result["e2a"]["primary"]["runit"]["flag_false_pct"] == 100.0
+    assert result["e2a"]["primary"]["runit"]["flag_real_pct"] == 0.0
+    assert result["e2a"]["primary"]["runit"]["passes_bars"] is True
+    json.dumps(result)
+
+
+def test_real_alarm_that_already_passes_is_dropped():
+    alarms, rows, votes, fresh, scores = _fixture()
+    for s in scores:
+        s["evalplus"] = True
+    o = analysis.outcomes(alarms, rows, votes, fresh, analysis.Scores(scores), "evalplus")
+    assert "r1" not in o and "f1" in o
