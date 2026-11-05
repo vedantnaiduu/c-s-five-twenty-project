@@ -1,0 +1,18 @@
+{
+ "sha256": "fea078e74f56d0683651e8c76a1f996b8574fa1a8204e9d6e4ce257bc665f7c4",
+ "covers": [
+  "design/protocol.md",
+  "design/alarms.json",
+  "lab/agents.py",
+  "lab/prompts.py",
+  "lab/model.py",
+  "lab/experiments.py",
+  "lab/analysis.py",
+  "lab/scoring.py",
+  "lab/data.py",
+  "lab/sandbox.py",
+  "lab/stats.py",
+  "lab/sets.py",
+  "loop/graph.py"
+ ]
+}
