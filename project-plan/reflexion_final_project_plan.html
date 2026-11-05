@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>CS 520 Final Project Plan - Reflexion</title>
 <style>
-  @page { size: Letter; margin: 0.38in 0.52in; }
+  @page { size: Letter; margin: 0.34in 0.5in; }
   * { box-sizing: border-box; }
   body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.24; }
   .eyebrow { color: #1d4ed8; font-size: 6.8pt; font-weight: 700; letter-spacing: .09em; margin: 0 0 2px; }
@@ -9,7 +9,7 @@
   .subtitle { color: #334155; font-size: 8.2pt; margin: 0 0 6px; }
   a { color: #1d4ed8; text-decoration: none; }
   .scope { color: #0f2747; background: #eff6ff; border: .6px solid #bfdbfe; border-radius: 3px; padding: 5px 8px; margin: 0 0 3px; }
-  h2 { color: #1d4ed8; font-size: 9.4pt; line-height: 1.1; letter-spacing: .02em; margin: 6px 0 2.5px; padding-bottom: 1.5px; border-bottom: .7px solid #bfdbfe; }
+  h2 { color: #1d4ed8; font-size: 9.4pt; line-height: 1.1; letter-spacing: .02em; margin: 5px 0 2px; padding-bottom: 1.5px; border-bottom: .7px solid #bfdbfe; }
   h3 { color: #0f2747; font-size: 8.6pt; margin: 4px 0 1px; }
   p { margin: 0 0 3px; }
   .rq { padding-left: 24px; text-indent: -24px; margin-bottom: 2.5px; }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <p class="eyebrow">CS 520 FINAL PROJECT PLAN &middot; REVISED NOV 4, 2026</p>
-<h1>Replicating Reflexion and Adding a Test Checker Agent</h1>
+<h1>Replicating Reflexion and Evaluating a Test Checker Agent</h1>
 <p class="subtitle">Original study: Shinn et al., <em>Reflexion</em> (NeurIPS 2023). Team: Vedant, Adit, Amal, Reeshab. <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a></p>
 <div class="scope"><strong>What changed.</strong> GPT-4's dated versions are shut down, so we replicate from the paper's saved GPT-4 answers. The extension studies what agents should pass to each other after a test fails, because wrong generated tests can make a retry break correct code. <strong>Please confirm that replication from saved answers is acceptable.</strong></div>
 
@@ -38,35 +38,34 @@
 <h3>Replicate</h3>
 <p class="rq"><strong>RP1.</strong> Do the paper's pass rates match its saved logs and a clean rerun of its saved answers? <span class="sofar">So far: MBPP's logged rates match exactly (80.1&rarr;77.1%). HumanEval's baseline does not: 80.1% in the paper, 86.0% in the log; 14 Reflexion failures have no saved code.</span></p>
 <p class="rq"><strong>RP2.</strong> The paper blames MBPP's drop on tests that pass wrong code. Do the logs agree? <span class="sofar">So far: among reflected tasks both baselines pass, 28/98 fail after reflection, which points to tests rejecting good code. Test validity is not yet audited.</span></p>
-<p class="rq"><strong>RP3.</strong> Do the results hold under paired tests and EvalPlus? <span class="sofar">So far: neither change is significant (HumanEval p=.146, MBPP p=.066).</span></p>
 <h3>Extend</h3>
 <p class="rq"><strong>E1.</strong> Which message to the Programmer (raw output, reflection plus output, reflection only) best (a) keeps correct code after a <em>false alarm</em> (wrong test) and (b) fixes broken code after a <em>real alarm</em> (right test)?</p>
-<p class="rq"><strong>E2.</strong> Can a new Test Checker agent tell wrong tests from right ones, and does it beat one-retry reflection? We compare an <em>opinion</em> checker (reads the description and test) with a <em>run-it</em> checker (writes 3 fresh solutions without seeing the test or code, runs them on the failing input, and sides with whichever gets more votes; ties mean retry).</p>
+<p class="rq"><strong>E2.</strong> We add a Test Checker agent between tests and Programmer, either an <em>opinion</em> checker (reads the description and test) or a <em>run-it</em> checker (3 fresh solutions, written without seeing the test or code, vote on the failing input). (a) Can it tell wrong tests from right ones? (b) When can its verdict be trusted: does accuracy depend on whether the model can solve the task, and does voter agreement predict that at run time? (c) Does a checked retry beat one-retry reflection?</p>
+<p class="rq"><strong>E3 (analysis only).</strong> Do the paper's gains hold under paired tests and EvalPlus? <span class="sofar">So far: neither change is significant (HumanEval p=.146, MBPP p=.066).</span></p>
 
 <h2>EXPERIMENTS</h2>
 <table>
 <tr><th style="width:15%">Questions</th><th style="width:43%">Data</th><th>Method and score</th></tr>
-<tr><td>RP1&ndash;RP3</td><td>All saved GPT-4 answers</td><td>Rerun in a no-network sandbox; McNemar tests and bootstrap 95% CIs</td></tr>
-<tr><td>E2 (primary)</td><td>65 tasks GPT-4 failed, all tests written by Qwen. False alarm: reference + test it fails. Real alarm: GPT-4 answer + test the reference passes and it fails.</td><td>One retry, 3 seeds averaged per task. Score on EvalPlus and hidden tests minus the shown test. Winner by m&middot;kept + (1&minus;m)&middot;fixed, where m is the share of failures on correct code, swept 0&ndash;1. Holm correction.</td></tr>
-<tr><td>E1, E2 (secondary)</td><td>About 180 false alarms on any task; about 100 real alarms from hidden tests (49 used in pilots, reported with and without) and EvalPlus</td><td>Same as above; correct code kept and broken code fixed reported separately</td></tr>
-<tr><td>E2 (real loop)</td><td>30 tasks, 1 seed</td><td>Full 5-try loop with and without the checker</td></tr>
+<tr><td>RP1, RP2, E3</td><td>All saved GPT-4 answers</td><td>Rerun in a no-network sandbox; McNemar tests and bootstrap 95% CIs</td></tr>
+<tr><td>E2a&ndash;c (primary)</td><td>65 tasks GPT-4 failed, all tests written by Qwen (49 false, 31 real alarms so far). False alarm: reference + test it fails. Real alarm: GPT-4 answer + test the reference passes and it fails.</td><td>One retry, 3 seeds averaged per task. Score on EvalPlus and hidden tests minus the shown test. Winner by m&middot;kept + (1&minus;m)&middot;fixed, where m is the share of failures on correct code, swept 0&ndash;1. Holm correction.</td></tr>
+<tr><td>E1a&ndash;b, E2c</td><td>About 180 false alarms on any task; about 100 real alarms from hidden tests (49 used in pilots, reported with and without) and EvalPlus</td><td>Same as above; correct code kept and broken code fixed reported separately</td></tr>
 </table>
-<p><strong>Cost:</strong> about 8,500 model calls, roughly 28 hours at the pilot's 11.8 s/call.</p>
-<h3>Pilot evidence: two separate 40-task runs, bars set beforehand</h3>
+<p><strong>Real-loop check (E2c):</strong> full 5-try loop with and without the checker, 30 tasks, 1 seed. <strong>Cost:</strong> about 8,500 model calls, roughly 28 hours at the pilot's 11.8 s/call on an otherwise idle Mac.</p>
+<h3>Pilot evidence: three separate runs, bars set beforehand (run 3 is the same-task test)</h3>
 <table class="num">
-<tr><th>Checker</th><th>Called wrong test wrong (bar &ge;10/20)</th><th>Called right test wrong (bar &le;5/20)</th><th>Result</th></tr>
-<tr><td>Opinion (runs 1; 2)</td><td>15; 13</td><td>14; 16</td><td>Fails</td></tr>
-<tr><td>Run-it (run 2)</td><td>19</td><td>5</td><td>Passes, at the limit</td></tr>
+<tr><th>Checker</th><th>Called wrong test wrong (bar &ge;50%)</th><th>Called right test wrong (bar &le;25%)</th><th>Result</th></tr>
+<tr><td>Opinion (runs 1; 2)</td><td>15/20; 13/20</td><td>14/20; 16/20</td><td>Fails</td></tr>
+<tr><td>Run-it, unmatched tasks (run 2)</td><td>19/20</td><td>5/20</td><td>Passes, at the limit</td></tr>
+<tr><td>Run-it, same hard tasks (run 3)</td><td>27/49 (55%)</td><td>10/31 (32%)</td><td>Fails</td></tr>
 </table>
-<p>Run 2 on EvalPlus: reflection kept 16/20 and fixed 4/20; checker then reflection kept 20/20 and fixed 3/20. Limits: small, arms not matched by task or test author, and run 2's real alarms changed mid-run to 19 GPT-4 + 1 Qwen.</p>
+<p>Run 3 split after the fact: when at least 2 of 3 voters pass the hidden tests, 13/15 vs 0/11; when none do, 7/27 vs 9/16. Exploratory, but it motivates E2b. The checker is not yet shown to work. Run 2 on EvalPlus: reflection kept 16/20, fixed 4/20; checker then reflection kept 20/20, fixed 3/20.</p>
 
 <h2>RISKS AND MITIGATIONS</h2>
 <table>
 <tr><th style="width:31%">What may go wrong</th><th>Mitigation</th></tr>
-<tr><td>Saved-answer replication is rejected</td><td>Also rescore the repo's saved Rust and LeetcodeHard logs; Qwen rerun only as a labeled sanity check</td></tr>
-<tr><td>Checker only detects easy tasks</td><td>Primary set uses the same tasks and test author for both alarm types</td></tr>
-<tr><td>Primary set yields too few tasks</td><td>First 21 tasks gave 10 real and 14 false alarms; generate more tests with more seeds and report yield</td></tr>
-<tr><td>Fresh solutions share the code's mistake</td><td>Happened in all 5 wrong flags; count blocked fixes as a cost</td></tr>
+<tr><td>Saved-answer replication is rejected</td><td>Also rescore saved Rust and LeetcodeHard logs; Qwen rerun only as a labeled sanity check</td></tr>
+<tr><td>Checker fails on hard tasks (seen in run 3)</td><td>Same tasks and test author for both alarm types; E2b reports when it works; a negative result still answers E2</td></tr>
+<tr><td>Fresh solutions share the code's mistake</td><td>Count blocked fixes as a cost; test whether voter agreement flags these cases</td></tr>
 <tr><td>Qwen repairing GPT-4 code is artificial</td><td>Qwen's own failures are too rare (6 of 114), so we state this limit and run the real-loop check</td></tr>
 <tr><td>Too few fixes to detect differences</td><td>Simulated power at 100 real alarms: 77% for 20 points, 23% for 10; E1 reports effect sizes</td></tr>
 <tr><td>Overlap with prior work [3, 4]</td><td>Finish the literature check by Nov 12 and narrow the question if needed</td></tr>
