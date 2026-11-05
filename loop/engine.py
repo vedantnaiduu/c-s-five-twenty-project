@@ -25,7 +25,7 @@ def spent():
 
 
 def add_spent(hours):
-    SPENT.write_text(json.dumps({"hours": round(spent() + hours, 3)}))
+    SPENT.write_text(json.dumps({"hours": spent() + hours}))
 
 
 def run_unit(unit):
@@ -40,7 +40,8 @@ def run_unit(unit):
         log({"unit": unit["name"], "rc": proc.returncode, "minutes": round(minutes, 1), "done": done, "tail": (proc.stdout + proc.stderr)[-400:]})
         if proc.returncode == 0 and done:
             return True
-        if proc.returncode == RESUME_CODE or (proc.returncode == 0 and unit.get("long")):
+        # A resume that ends within a minute made no real progress, so it counts as a failure.
+        if proc.returncode == RESUME_CODE and minutes >= 1:
             if spent() > MAX_MODEL_HOURS:
                 print("STOP budget: %.1f model hours used" % spent(), flush=True)
                 return False

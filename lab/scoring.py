@@ -27,18 +27,16 @@ def _jobs(alarms, rows, fresh, loop):
     for a in alarms:
         yield a["task"], a["shown_raw"], a["code"]
     for r in rows:
-        if "error" in r:
-            continue
         a = by_id[r["alarm"]]
         for code in r["codes"].values():
             yield a["task"], a["shown_raw"], code
     shown = {}
     for a in alarms:
-        shown.setdefault(a["task"], set()).add(a["shown_raw"])
+        shown.setdefault(a["task"], set()).add(tuple(a["shown_raw"]) if a["shown_raw"] else None)
     for r in fresh:
         for code in r["solutions"]:
             for raw in shown.get(r["task"], {None}):
-                yield r["task"], raw, code
+                yield r["task"], list(raw) if raw else None, code
     for r in loop:
         if r.get("first_failed"):
             for arm in ("plain", "checked"):
@@ -50,27 +48,48 @@ def _read(path):
     return data.load_jsonl(path) if path.exists() else []
 
 
-def run(workers=6, log=print):
-    benchmarks = data.benchmarks()
-    alarms = sets.load_alarms()
-    rows = _read(experiments.ROWS)
+def _inputs():
+    rows = experiments.successful_rows()
     fresh = _read(experiments.FRESH)
-    loop = _read(experiments.LOOP)
+    loop = [r for r in _read(experiments.LOOP) if "error" not in r]
+    return sets.load_alarms(), rows, fresh, loop
+
+
+def _pending_scores(alarms, rows, fresh, loop):
     known = {r["key"] for r in _read(SCORES)}
     jobs = {}
     for name, raw, code in _jobs(alarms, rows, fresh, loop):
         key = code_key(name, raw, code)
         if key not in known:
             jobs[key] = (name, raw, code)
+    return jobs
+
+
+def _pending_votes(alarms, rows, fresh):
+    seen = {(r["alarm"], r["seed"]) for r in _read(VOTES)}
+    by_id = {a["id"]: a for a in alarms}
+    fresh_keys = {(r["task"], r["seed"]) for r in fresh}
+    return [(r["alarm"], r["seed"]) for r in rows if (r["alarm"], r["seed"]) not in seen and (by_id[r["alarm"]]["task"], r["seed"]) in fresh_keys]
+
+
+def pending():
+    """How much scoring is left: a dry pass over everything generated so far."""
+    alarms, rows, fresh, loop = _inputs()
+    return len(_pending_scores(alarms, rows, fresh, loop)) + len(_pending_votes(alarms, rows, fresh))
+
+
+def run(workers=6, log=print):
+    benchmarks = data.benchmarks()
+    alarms, rows, fresh, loop = _inputs()
+    jobs = _pending_scores(alarms, rows, fresh, loop)
     log("scoring %d new answers" % len(jobs))
     with open(SCORES, "a") as out, cf.ThreadPoolExecutor(workers) as ex:
         for row in ex.map(lambda j: _score(benchmarks, *j), jobs.values()):
             out.write(json.dumps(row) + "\n")
             out.flush()
-    seen = {(r["alarm"], r["seed"]) for r in _read(VOTES)}
+    wanted = _pending_votes(alarms, rows, fresh)
     by_id = {a["id"]: a for a in alarms}
     fresh_map = {(r["task"], r["seed"]): r["solutions"] for r in fresh}
-    wanted = [(r["alarm"], r["seed"]) for r in rows if (r["alarm"], r["seed"]) not in seen and (by_id[r["alarm"]]["task"], r["seed"]) in fresh_map]
 
     def vote_one(item):
         alarm = by_id[item[0]]

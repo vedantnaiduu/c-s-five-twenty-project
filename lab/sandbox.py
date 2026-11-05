@@ -1,6 +1,7 @@
 """Runs generated code in a macOS sandbox: no network, writes only to temp dirs."""
 import os
 import resource
+import secrets
 import signal
 import subprocess
 import sys
@@ -15,35 +16,44 @@ PRELUDE = "from typing import *\nimport math, re, collections, itertools, functo
 TIMEOUT_RC = -9
 
 
+MAX_OUTPUT = 1_000_000
+
+
 def _limits():
     resource.setrlimit(resource.RLIMIT_CPU, (90, 95))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (50_000_000, 50_000_000))
     os.setsid()
 
 
 def run_python(source, timeout):
-    """Returns (returncode, stdout). Timed-out runs return TIMEOUT_RC."""
+    """Returns (returncode, stdout tail). Timed-out runs return TIMEOUT_RC."""
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
         f.write(source)
         path = f.name
     # exec/compile avoids Python 3.9's tokenizer failure on long non-ASCII lines.
     boot = "exec(compile(open(%r,encoding='utf-8').read(),'c','exec'))" % path
-    proc = subprocess.Popen(
-        ["sandbox-exec", "-p", PROFILE, sys.executable, "-I", "-c", boot],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-        text=True, errors="replace", cwd="/tmp", preexec_fn=_limits,
-    )
-    try:
-        out, _ = proc.communicate(timeout=timeout)
-        return proc.returncode, out
-    except subprocess.TimeoutExpired:
+    with tempfile.TemporaryFile() as output:
+        proc = subprocess.Popen(
+            ["sandbox-exec", "-p", PROFILE, sys.executable, "-I", "-c", boot],
+            stdout=output, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+            cwd="/tmp", preexec_fn=_limits,
+        )
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        proc.communicate()
-        return TIMEOUT_RC, ""
-    finally:
-        os.unlink(path)
+            code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            code = TIMEOUT_RC
+        finally:
+            os.unlink(path)
+        if code == TIMEOUT_RC:
+            return code, ""
+        size = output.seek(0, os.SEEK_END)
+        output.seek(max(0, size - MAX_OUTPUT))
+        return code, output.read().decode("utf-8", "replace")
 
 
 _TEST_TEMPLATE = """
@@ -76,5 +86,7 @@ def exec_test(code, test, timeout=6):
 
 
 def passes(source, timeout):
-    rc, _ = run_python(source, timeout)
-    return rc == 0
+    """True only if every line ran: an early sys.exit(0) must not count as passing."""
+    token = "@@DONE" + secrets.token_hex(8)
+    rc, out = run_python(source + "\nprint(%r)\n" % token, timeout)
+    return rc == 0 and token in out

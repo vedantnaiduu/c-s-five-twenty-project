@@ -1,5 +1,7 @@
 """Turns raw rows into every number the report uses. No model calls."""
+import hashlib
 import json
+import sys
 
 import numpy as np
 
@@ -242,6 +244,8 @@ def analyze(alarms, rows, votes, fresh, score_rows, loop, m_hat):
         for group in ("primary", "broad"):
             for arm in ("false", "real"):
                 tables["%s_%s" % (group, arm)] = _table(o, _select(alarms, group, arm))
+        tables["broad_real_from_hidden"] = _table(o, _select(alarms, "broad", "real", "hidden"))
+        tables["broad_real_from_evalplus"] = _table(o, _select(alarms, "broad", "real", "evalplus"))
         result.setdefault("tables", {})[field] = tables
     o = outcomes(alarms, rows, votes, fresh, scores, PRIMARY_SCORE)
     pairs = [("raw", "reflection_plus"), ("raw", "reflection_only"), ("reflection_plus", "reflection_only")]
@@ -279,16 +283,37 @@ def _read(path):
     return data.load_jsonl(path) if path.exists() else []
 
 
-def run():
+INPUTS = [sets.ALARMS, experiments.ROWS, experiments.FRESH, experiments.LOOP, scoring.SCORES, scoring.VOTES, paths.RESULTS / "replication.json"]
+
+
+def inputs_hash():
+    h = hashlib.sha256()
+    for path in INPUTS:
+        h.update(path.read_bytes() if path.exists() else b"")
+    return h.hexdigest()
+
+
+def is_current():
+    """analysis.json counts as done only if it was built from the current inputs."""
+    path = paths.RESULTS / "analysis.json"
+    if not path.exists():
+        return False
+    with open(path) as f:
+        return json.load(f).get("inputs_sha256") == inputs_hash()
+
+
+def run(out=None):
     with open(paths.RESULTS / "replication.json") as f:
         replication = json.load(f)
-    result = analyze(sets.load_alarms(), _read(experiments.ROWS), _read(scoring.VOTES), _read(experiments.FRESH),
+    rows = experiments.alarm_rows()
+    result = analyze(sets.load_alarms(), rows, _read(scoring.VOTES), _read(experiments.FRESH),
                      _read(scoring.SCORES), _read(experiments.LOOP), estimate_m(replication))
-    with open(paths.RESULTS / "analysis.json", "w") as f:
+    result["inputs_sha256"] = inputs_hash()
+    with open(out or paths.RESULTS / "analysis.json", "w") as f:
         json.dump(result, f, indent=1, sort_keys=True)
     return result
 
 
 if __name__ == "__main__":
-    run()
+    run(sys.argv[1] if len(sys.argv) > 1 else None)
     print("analysis written")

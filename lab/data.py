@@ -53,9 +53,9 @@ def reference(task):
     rec = plus_record(task["name"])
     if not rec:
         return None
-    if "canonical_solution" in rec:
-        return task["prompt"] + rec["canonical_solution"]
-    return rec["code"]
+    source = task["prompt"] + rec["canonical_solution"] if "canonical_solution" in rec else rec["code"]
+    # EvalPlus marks input contracts with this comment; the Programmer must not see them.
+    return "\n".join(line for line in source.splitlines() if "$_CONTRACT_$" not in line) + "\n"
 
 
 def with_prompt(task, solution):
@@ -113,15 +113,21 @@ def passes_hidden(task, code, timeout=15):
     return passes(PRELUDE + code + "\n" + task["test"] + "\ncheck(%s)\n" % task["entry_point"], timeout)
 
 
-def passes_hidden_except(task, code, shown_raw, timeout=15):
-    """Hidden tests with the one shown to the model removed."""
+def passes_hidden_except(task, code, shown, timeout=15):
+    """Hidden tests minus every hidden test the model saw. Nothing left means no evidence."""
     if not code:
         return False
-    rest = [a for a in hidden_asserts(task) if a != shown_raw]
+    rest = [a for a in hidden_asserts(task) if a not in set(shown)]
     if not rest:
         return True
     body = "".join("    " + a + "\n" for a in rest)
     return passes(PRELUDE + code + "\ndef check(candidate):\n" + body + "check(%s)\n" % task["entry_point"], timeout)
+
+
+def stub_code(task):
+    """Code that is wrong on every input: used to find tests that pass anything."""
+    return ("class _Never:\n    def __eq__(self, other):\n        return False\n"
+            "def %s(*a, **k):\n    return _Never()\n" % task["entry_point"])
 
 
 def passes_evalplus(task, code, timeout=75):

@@ -1,12 +1,14 @@
 """Records a hash of the design before any E1/E2 run, and refuses runs against a changed design."""
 import hashlib
 import json
+import sys
 
 from . import paths
 
 FROZEN = paths.DESIGN / "freeze.json"
 COVERED = ["design/protocol.md", "design/alarms.json", "lab/agents.py", "lab/prompts.py", "lab/model.py",
-           "lab/experiments.py", "lab/analysis.py", "lab/scoring.py"]
+           "lab/experiments.py", "lab/analysis.py", "lab/scoring.py", "lab/data.py", "lab/sandbox.py",
+           "lab/stats.py", "lab/sets.py", "loop/graph.py"]
 
 
 def current_hash():
@@ -20,6 +22,12 @@ def current_hash():
 
 
 def write():
+    if FROZEN.exists():
+        raise SystemExit("already frozen: add a dated entry to design/amendments.md, then run python -m lab.freeze --amend")
+    return _write()
+
+
+def _write():
     with open(FROZEN, "w") as f:
         json.dump({"sha256": current_hash(), "covers": COVERED}, f, indent=1)
     return current_hash()
@@ -38,4 +46,4 @@ def require_current():
 
 
 if __name__ == "__main__":
-    print(write())
+    print(_write() if "--amend" in sys.argv else write())

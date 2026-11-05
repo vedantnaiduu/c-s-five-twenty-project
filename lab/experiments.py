@@ -14,6 +14,8 @@ FRESH = paths.RAW / "fresh.jsonl"
 LOOP = paths.RAW / "real_loop.jsonl"
 LOOP_TASKS = 30
 MAX_ATTEMPTS = 5
+MAX_ROW_ATTEMPTS = 3
+LOOP_TEST_SEED = 4  # not used in the test bank
 
 
 class Breaker:
@@ -34,13 +36,37 @@ class Breaker:
         return self.failures >= self.max_failures
 
 
-def _existing(path, key):
+def latest_rows(path, key):
+    """One row per key: the last success, otherwise the last error with its attempt count."""
     if not path.exists():
         return {}
     out = {}
     for row in data.load_jsonl(path):
-        out[key(row)] = row
+        k = key(row)
+        previous = out.get(k)
+        if "error" in row:
+            if previous is not None and "error" not in previous:
+                continue
+            row = dict(row, attempts=(previous or {}).get("attempts", 0) + 1)
+        out[k] = row
     return out
+
+
+def alarm_key(row):
+    return (row["alarm"], row["seed"])
+
+
+def alarm_rows():
+    return list(latest_rows(ROWS, alarm_key).values())
+
+
+def successful_rows():
+    return [r for r in alarm_rows() if "error" not in r]
+
+
+def settled(row):
+    """A success, or an error retried enough times to log it and leave it out."""
+    return row is not None and ("error" not in row or row.get("attempts", 0) >= MAX_ROW_ATTEMPTS)
 
 
 def fresh_seeds(seed):
@@ -76,11 +102,13 @@ def _work_order(alarms):
 def run_alarms(model, breaker, log=print):
     benchmarks = data.benchmarks()
     alarms = sets.load_alarms()
-    done = _existing(ROWS, lambda r: (r["alarm"], r["seed"]))
-    fresh = _existing(FRESH, lambda r: (r["task"], r["seed"]))
+    done = latest_rows(ROWS, alarm_key)
+    fresh = latest_rows(FRESH, lambda r: (r["task"], r["seed"]))
     finished = True
     with open(ROWS, "a") as rows_out, open(FRESH, "a") as fresh_out:
         for alarm, seed in _work_order(alarms):
+            if settled(done.get((alarm["id"], seed))):
+                continue
             if breaker.expired():
                 finished = False
                 break
@@ -92,15 +120,17 @@ def run_alarms(model, breaker, log=print):
                     fresh[alarm["task"], seed] = row
                     fresh_out.write(json.dumps(row) + "\n")
                     fresh_out.flush()
-                if (alarm["id"], seed) in done:
-                    continue
                 row = run_alarm(model, task, alarm, seed)
                 breaker.ok()
             except model_mod.ModelError as e:
-                row = {"alarm": alarm["id"], "seed": seed, "error": str(e)[:200]}
+                previous = done.get((alarm["id"], seed)) or {}
+                row = {"alarm": alarm["id"], "seed": seed, "error": str(e)[:200], "attempts": previous.get("attempts", 0) + 1}
+                rows_out.write(json.dumps(row) + "\n")
+                rows_out.flush()
+                done[alarm["id"], seed] = row
                 if breaker.fail():
-                    rows_out.write(json.dumps(row) + "\n")
                     raise SystemExit("circuit breaker: %d consecutive model failures" % breaker.failures)
+                continue
             done[alarm["id"], seed] = row
             rows_out.write(json.dumps(row) + "\n")
             rows_out.flush()
@@ -145,11 +175,9 @@ def run_full_loop(model, task, first, tests, seed, checked, fresh_solutions):
 def run_real_loop(model, breaker, log=print):
     """E2c check: the full 5-try loop, plain and checked, on natural first failures."""
     benchmarks = data.benchmarks()
-    design = json.load(open(sets.ALARMS))
-    primary = sorted({a["task"] for a in design["alarms"] if a["set"] == "primary"})
-    names = sorted({a["task"] for a in design["alarms"]} - set(primary))
+    names = list(sets.load_summary()["eligible_names"])
     random.Random(sets.ORDER_SEED + 1).shuffle(names)
-    done = _existing(LOOP, lambda r: r["task"])
+    done = {k: v for k, v in latest_rows(LOOP, lambda r: r.get("task", "")).items() if "error" not in v}
     used = sum(1 for r in done.values() if r.get("first_failed"))
     with open(LOOP, "a") as out:
         for name in names:
@@ -162,7 +190,7 @@ def run_real_loop(model, breaker, log=print):
             task = benchmarks[name]
             try:
                 first = agents.write_solution(model, task["prompt"], 1)
-                tests = agents.generate_tests(model, task["prompt"], 1)
+                tests = agents.generate_tests(model, task["prompt"], LOOP_TEST_SEED)
                 ok, _, _, _ = agents.feedback(first, tests) if first and tests else (True, "", [], [])
                 row = {"task": name, "first": first, "tests": tests, "first_failed": not ok}
                 if not ok:
@@ -173,13 +201,18 @@ def run_real_loop(model, breaker, log=print):
                 breaker.ok()
             except model_mod.ModelError as e:
                 row = {"task": name, "error": str(e)[:200], "first_failed": False}
+                out.write(json.dumps(row) + "\n")
+                out.flush()
                 if breaker.fail():
-                    out.write(json.dumps(row) + "\n")
                     raise SystemExit("circuit breaker in real loop")
+                continue
             out.write(json.dumps(row) + "\n")
             out.flush()
             log("loop %s (%d of %d)" % (name, used, LOOP_TASKS))
-    return used >= LOOP_TASKS
+        if used < LOOP_TASKS:
+            # The pool ran out: a real shortfall to report, not something to retry.
+            out.write(json.dumps({"task": "", "exhausted": True, "first_failed": False, "used": used}) + "\n")
+    return True
 
 
 def main():

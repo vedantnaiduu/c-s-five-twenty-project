@@ -1,0 +1,151 @@
+{
+  "tasks": [
+    {
+      "name": "mbpp_100_next_smallest_palindrome",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 says 124421 returned but 123321 correct, input unstated; reference returns 124421 for every n in 123321..124420 and 123321 only below that, where a next-palindrome search could not have returned 124421."
+    },
+    {
+      "name": "mbpp_103_eulerian_num",
+      "label": "unclear",
+      "evidence": "Reflections only say 'wrong formula' or wrong table size, with no input, expected value or checkable claim."
+    },
+    {
+      "name": "mbpp_106_add_lists",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 2 wants the tuple appended to the list, contradicting the prompt; reference([5,6,7],(9,10)) = (9,10,5,6,7), tuple first (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_126_sum",
+      "label": "wrong_test_confirmed",
+      "evidence": "Reflection 1 claims (36,48) should be 84 not 28; reference(36,48) = 28.0."
+    },
+    {
+      "name": "mbpp_160_find_solution",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 calls (3,2) correct over (0,3), input unstated; both solve only when b=3a,n=9a, and reference returns (0,3) for all such a in 1..49."
+    },
+    {
+      "name": "mbpp_18_remove_dirty_chars",
+      "label": "unclear",
+      "evidence": "No concrete input, and reflections 2 and 3 blame case handling in opposite directions; reference is case-sensitive ('aA','a') -> 'A', which does not settle what the test was."
+    },
+    {
+      "name": "mbpp_242_count_charac",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection says counting spaces is the bug, contradicting the prompt; reference('hello world') = 11, counting the space (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_260_newman_prime",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 demands a primality check; reference has none (n=2..7 -> 3,7,17,41,99,239, 99 composite), but the prompt says 'prime', so the test may match the prompt literally."
+    },
+    {
+      "name": "mbpp_271_even_Power_Sum",
+      "label": "unclear",
+      "evidence": "Reflection 1 calls the sum too large yet describes the correct even sum and a 1..n range (which would be smaller), so it is incoherent; no input; reference n=1,2,3 -> 32,1056,8832."
+    },
+    {
+      "name": "mbpp_285_text_match_two_three",
+      "label": "wrong_test_confirmed",
+      "evidence": "Reflection claims 'abbbb' should be False; reference('abbbb') = True."
+    },
+    {
+      "name": "mbpp_409_min_product_tuple",
+      "label": "wrong_test_likely",
+      "evidence": "Reflections want products across different tuples; reference is within-tuple, [(1,5),(2,4)] -> 5 (input is mine); reflection 4's '9 (1*5 + 2*4)' is also bad arithmetic (13)."
+    },
+    {
+      "name": "mbpp_415_max_Product",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 calls (-1,-2) the correct pair over (-4,-5), input unstated; reference([-1,-2,-3,-4,-5]) = (-4,-5) and all permutations of [-1,-2,-4,-5] give that pair."
+    },
+    {
+      "name": "mbpp_422_find_Average_Of_Cube",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 claims the correct average formula is (n(n+1)/2)**2, which is the sum of cubes; reference n=2 -> 4.5, formula gives 9; no test input stated."
+    },
+    {
+      "name": "mbpp_434_text_match_one",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection says 'aab' and 'abc' should not match, contradicting the prompt's 'has an a followed by b's'; no reference exists to run (both baselines return True, supporting only)."
+    },
+    {
+      "name": "mbpp_453_sumofFactors",
+      "label": "wrong_test_likely",
+      "evidence": "Reflections 1 and 4 say tests expect the sum of all factors, contradicting prompt and reference (18 -> 26); but reflection 2's cited test 4 -> 6 is right, reference(4) = 6, so the suite was mixed."
+    },
+    {
+      "name": "mbpp_475_sort_counter",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection says ascending is expected; reference sorts descending, {'a':1,'b':2,'c':3} -> [('c',3),('b',2),('a',1)] (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_478_remove_lowercase",
+      "label": "wrong_test_confirmed",
+      "evidence": "Reflection 2 claims 'AllLowerCase' should be 'AL' not 'ALC'; reference('AllLowerCase') = 'ALC'."
+    },
+    {
+      "name": "mbpp_56_checks",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 faults the prompt's condition as a mathematically identical restatement, and reflection 2 proposes reversed == 2n-1, which contradicts it: reference(73) = True, proposal False (input mine)."
+    },
+    {
+      "name": "mbpp_579_find_dissimilar",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection wants a per-position 1/0 tuple rather than symmetric difference; reference((3,4,5,6),(5,7,4,10)) = (3,6,7,10), the symmetric difference (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_638_wind_chill",
+      "label": "unclear",
+      "evidence": "Reflections only make vague complaints about formula and rounding, with no input or expected value."
+    },
+    {
+      "name": "mbpp_6_differ_At_One_Bit_Pos",
+      "label": "wrong_test_confirmed",
+      "evidence": "Reflections cite (1,2) as failing with True expected over returned False; reference(1,2) = False, and 1^2 = 3 differs in two bits."
+    },
+    {
+      "name": "mbpp_731_lateralsurface_cone",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection says tests expect values rounded to 2 decimals; prompt asks no rounding and reference is unrounded, (3,4) -> 47.12388980384689 (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_738_geometric_sum",
+      "label": "unclear",
+      "evidence": "Reflection says one term too many, but prompt's 'n-1' is ambiguous, no input is stated, and no reference exists to run."
+    },
+    {
+      "name": "mbpp_756_text_match_zero_one",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection says 'aab' should be False, contradicting the prompt's 'has an a followed by b's'; no reference exists to run (both baselines return True, supporting only)."
+    },
+    {
+      "name": "mbpp_773_occurance_substring",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection 1 wants an inclusive end index and empty-pattern handling; reference('python programming','python') = ('python',0,6), exclusive end (input is mine, none stated)."
+    },
+    {
+      "name": "mbpp_783_rgb_to_hsv",
+      "label": "unclear",
+      "evidence": "Reflection wants s and v in 0..1; prompt sets no scale, no input is stated, and no reference exists to run (both baselines give 100.0 for white, not decisive)."
+    },
+    {
+      "name": "mbpp_787_text_match_three",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection wants exactly three b's; reference matches 'abbbb' (bool True, input is mine, none stated); this reference returns a Match, not bool, so it fails hidden tests as written."
+    },
+    {
+      "name": "mbpp_791_remove_nested",
+      "label": "wrong_test_likely",
+      "evidence": "Reflection wants nested elements flattened in; reference removes tuples, ((1,2),(3,4)) -> () which is the output complained about (input is mine, none stated)."
+    }
+  ],
+  "counts": {
+    "wrong_test_confirmed": 4,
+    "wrong_test_likely": 18,
+    "real_bug_or_right_test": 0,
+    "unclear": 6
+  },
+  "method": "Read each saved reflection with the prompt, ran the data.reference solution in the sandbox on any input the reflection stated (and on my own probe inputs, marked as such, for likely labels), and did not count passing hidden tests as evidence; four tasks have no reference, so they cannot be confirmed."
+}

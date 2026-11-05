@@ -132,3 +132,57 @@ def test_real_alarm_that_already_passes_is_dropped():
         s["evalplus"] = True
     o = analysis.outcomes(alarms, rows, votes, fresh, analysis.Scores(scores), "evalplus")
     assert "r1" not in o and "f1" in o
+
+
+def test_early_exit_is_not_a_pass():
+    assert not passes("import sys\nsys.exit(0)\nassert False\n", 10)
+    assert passes("x = 1\n", 10)
+
+
+def test_huge_output_is_capped():
+    from lab.sandbox import run_python
+    rc, out = run_python("while True:\n    print('x' * 1000)\n", 2)
+    assert rc != 0 and len(out) <= 1_000_000
+
+
+def test_error_rows_retry_then_settle(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    error = json.dumps({"alarm": "a", "seed": 1, "error": "down"}) + "\n"
+    path.write_text(error)
+    row = experiments.latest_rows(path, experiments.alarm_key)["a", 1]
+    assert not experiments.settled(row)
+    path.write_text(error * 3)
+    assert experiments.settled(experiments.latest_rows(path, experiments.alarm_key)["a", 1])
+    path.write_text(error + json.dumps({"alarm": "a", "seed": 1, "codes": {}}) + "\n" + error)
+    assert "error" not in experiments.latest_rows(path, experiments.alarm_key)["a", 1]
+
+
+def test_hidden_except_leaves_out_every_shown_test():
+    from lab import data
+    task = {"entry_point": "add", "test": "def check(candidate):\n    assert candidate(1, 1) == 2\n    assert candidate(1, 2) == 9\n"}
+    assert not data.passes_hidden(task, CODE)
+    assert data.passes_hidden_except(task, CODE, ["assert candidate(1, 2) == 9"])
+    assert not data.passes_hidden_except(task, CODE, ["assert candidate(1, 1) == 2"])
+    assert data.passes_hidden_except(task, CODE, ["assert candidate(1, 1) == 2", "assert candidate(1, 2) == 9"])
+
+
+def test_test_writer_does_not_cache_failures():
+    from lab import sets as sets_mod
+    from lab.model import ModelError
+
+    class Down:
+        def chat(self, *a, **k):
+            raise ModelError("down")
+
+    class Sink:
+        def write(self, _):
+            raise AssertionError("failed calls must not be written")
+
+        def flush(self):
+            pass
+
+    bank = {}
+    writer = sets_mod.TestWriter(Down(), bank, Sink(), max_failures=2)
+    assert writer.get({"name": "t", "prompt": "p"}, 1) == [] and not bank
+    with pytest.raises(SystemExit):
+        writer.get({"name": "t", "prompt": "p"}, 1)

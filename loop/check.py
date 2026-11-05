@@ -3,8 +3,9 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 
-from lab import data, experiments, freeze, paths, scoring, sets
+from lab import analysis, data, experiments, freeze, paths, scoring, sets
 
 PY = sys.executable
 MAX_ERROR_SHARE = 0.02
@@ -56,28 +57,27 @@ def gate_freeze():
 
 
 def gate_coverage():
-    if not sets.ALARMS.exists() or not experiments.ROWS.exists():
-        return False, "no rows"
-    rows = data.load_jsonl(experiments.ROWS)
-    alarms = sets.load_alarms()
-    seen = {(r["alarm"], r["seed"]) for r in rows}
-    wanted = {(a["id"], s) for a in alarms for s in experiments.SEEDS}
-    errors = sum(1 for r in rows if "error" in r)
-    missing = len(wanted - seen)
-    dupes = len(rows) - len(seen)
+    if not sets.ALARMS.exists():
+        return False, "no alarms"
+    rows = experiments.latest_rows(experiments.ROWS, experiments.alarm_key)
+    wanted = {(a["id"], s) for a in sets.load_alarms() for s in experiments.SEEDS}
+    unsettled = sum(1 for k in wanted if not experiments.settled(rows.get(k)))
+    errors = sum(1 for k in wanted if k in rows and "error" in rows[k])
     loop = data.load_jsonl(experiments.LOOP) if experiments.LOOP.exists() else []
     used = sum(1 for r in loop if r.get("first_failed"))
-    good = not missing and not dupes and errors <= MAX_ERROR_SHARE * len(wanted) and used >= experiments.LOOP_TASKS
-    return good, "missing=%d dupes=%d errors=%d loop=%d" % (missing, dupes, errors, used)
+    exhausted = any(r.get("exhausted") for r in loop)
+    good = not unsettled and errors <= MAX_ERROR_SHARE * len(wanted) and (used >= experiments.LOOP_TASKS or exhausted)
+    pending = scoring.pending()
+    return good and pending == 0, "unsettled=%d errors=%d loop=%d exhausted=%s unscored=%d" % (unsettled, errors, used, exhausted, pending)
 
 
 def gate_analysis_repro():
     path = paths.RESULTS / "analysis.json"
-    if not path.exists():
-        return False, "missing"
-    before = path.read_bytes()
-    r = run(PY, "-m", "lab.analysis")
-    return r.returncode == 0 and path.read_bytes() == before, "identical bytes"
+    if not path.exists() or not analysis.is_current():
+        return False, "missing or built from older inputs"
+    with tempfile.NamedTemporaryFile(suffix=".json") as f:
+        r = run(PY, "-m", "lab.analysis", f.name)
+        return r.returncode == 0 and path.read_bytes() == open(f.name, "rb").read(), "identical bytes"
 
 
 def gate_report():
