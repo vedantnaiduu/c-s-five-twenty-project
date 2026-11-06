@@ -1,0 +1,12 @@
+PASS fetch_data (already done)
+PASS replicate (already done)
+PASS build_sets (already done)
+PASS freeze (already done)
+RUN run_models: E1 and E2 model runs
+PASS run_models
+RUN score: offline scoring and votes
+PASS score
+RUN analyze: all statistics
+PASS analyze
+RUN report: build the report from results
+PASS report
