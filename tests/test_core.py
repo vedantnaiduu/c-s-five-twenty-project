@@ -186,3 +186,60 @@ def test_test_writer_does_not_cache_failures():
     assert writer.get({"name": "t", "prompt": "p"}, 1) == [] and not bank
     with pytest.raises(SystemExit):
         writer.get({"name": "t", "prompt": "p"}, 1)
+
+
+def _parallel_setup(tmp_path, monkeypatch, n_alarms=6):
+    """Temp files and two-task alarm set so several alarms share one (task, seed)."""
+    import threading
+    monkeypatch.setattr(experiments, "ROWS", tmp_path / "rows.jsonl")
+    monkeypatch.setattr(experiments, "FRESH", tmp_path / "fresh.jsonl")
+    alarms = [{"id": "a%d" % i, "set": "primary", "task": "t%d" % (i % 2), "code": CODE,
+               "passing": ["assert add(1, 1) == 2"], "test": "assert add(1, 2) == 4", "output": "3"}
+              for i in range(n_alarms)]
+    monkeypatch.setattr(experiments.sets, "load_alarms", lambda: alarms)
+    bench = {"t0": {"prompt": "def add(a, b):\n    pass\n"}, "t1": {"prompt": "def add(a, b):\n    pass\n"}}
+    monkeypatch.setattr(experiments.data, "benchmarks", lambda: bench)
+    return alarms, threading
+
+
+def test_parallel_run_alarms_writes_each_row_and_fresh_once(tmp_path, monkeypatch):
+    pytest.importorskip("lab.prompts")
+    import time as _time
+    alarms, threading = _parallel_setup(tmp_path, monkeypatch)
+    lock, state = threading.Lock(), {"now": 0, "peak": 0}
+
+    class Slow(Fake):
+        def chat(self, *a, **k):
+            with lock:
+                state["now"] += 1
+                state["peak"] = max(state["peak"], state["now"])
+            _time.sleep(0.01)
+            with lock:
+                state["now"] -= 1
+            return Fake.chat(self, *a, **k)
+
+    assert experiments.run_alarms(Slow(), experiments.Breaker(5, 10), log=lambda *_: None, workers=4)
+    rows = [json.loads(l) for l in open(experiments.ROWS)]
+    fresh = [json.loads(l) for l in open(experiments.FRESH)]
+    assert sorted((r["alarm"], r["seed"]) for r in rows) == sorted((a["id"], s) for a in alarms for s in experiments.SEEDS)
+    assert sorted((f["task"], f["seed"]) for f in fresh) == sorted((t, s) for t in ("t0", "t1") for s in experiments.SEEDS)
+    assert state["peak"] > 1
+    # A second run finds everything settled and calls the model zero times.
+    again = Slow()
+    assert experiments.run_alarms(again, experiments.Breaker(5, 10), log=lambda *_: None, workers=4)
+    assert again.calls == 0
+
+
+def test_parallel_breaker_stops_and_keeps_error_rows(tmp_path, monkeypatch):
+    alarms, _ = _parallel_setup(tmp_path, monkeypatch, n_alarms=10)
+
+    class Down:
+        calls = 0
+        def chat(self, *a, **k):
+            raise experiments.model_mod.ModelError("down")
+
+    with pytest.raises(SystemExit):
+        experiments.run_alarms(Down(), experiments.Breaker(3, 10), log=lambda *_: None, workers=4)
+    rows = [json.loads(l) for l in open(experiments.ROWS)]
+    assert len(rows) >= 3 and all("error" in r for r in rows)
+    assert len(rows) < len(alarms) * len(experiments.SEEDS)

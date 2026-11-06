@@ -1,9 +1,12 @@
 """Model runs for E1 and E2. Resumable: every row is appended as it finishes."""
 import argparse
+import collections
 import json
 import random
 import sys
+import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from . import agents, data, freeze, model as model_mod, paths, sets
 
@@ -16,6 +19,7 @@ LOOP_TASKS = 30
 MAX_ATTEMPTS = 5
 MAX_ROW_ATTEMPTS = 3
 LOOP_TEST_SEED = 4  # not used in the test bank
+WORKERS = 4  # matches OLLAMA_NUM_PARALLEL=4; see design/amendments.md (2026-11-05)
 
 
 class Breaker:
@@ -99,42 +103,77 @@ def _work_order(alarms):
             yield a, seed
 
 
-def run_alarms(model, breaker, log=print):
+def run_alarms(model, breaker, log=print, workers=WORKERS):
+    """Runs unsettled (alarm, seed) rows, `workers` at a time (amendment 2026-11-05).
+
+    Workers only call the model; this thread alone writes files and updates the breaker.
+    Fresh solutions are shared by every alarm on the same (task, seed), so one lock per
+    key makes sure they are generated once.
+    """
     benchmarks = data.benchmarks()
     alarms = sets.load_alarms()
     done = latest_rows(ROWS, alarm_key)
     fresh = latest_rows(FRESH, lambda r: (r["task"], r["seed"]))
-    finished = True
-    with open(ROWS, "a") as rows_out, open(FRESH, "a") as fresh_out:
-        for alarm, seed in _work_order(alarms):
-            if settled(done.get((alarm["id"], seed))):
-                continue
-            if breaker.expired():
-                finished = False
-                break
-            task = benchmarks[alarm["task"]]
-            try:
-                if (alarm["task"], seed) not in fresh:
-                    solutions = [agents.write_solution(model, task["prompt"], s, agents.FRESH_TEMPERATURE) for s in fresh_seeds(seed)]
-                    row = {"task": alarm["task"], "seed": seed, "solutions": solutions}
-                    fresh[alarm["task"], seed] = row
+    todo = [(a, s) for a, s in _work_order(alarms) if not settled(done.get((a["id"], s)))]
+    fresh_locks = collections.defaultdict(threading.Lock)
+    write_lock = threading.Lock()
+    fresh_out = open(FRESH, "a")
+
+    def work(alarm, seed):
+        task = benchmarks[alarm["task"]]
+        key = (alarm["task"], seed)
+        with fresh_locks[key]:
+            if key not in fresh:
+                solutions = [agents.write_solution(model, task["prompt"], s, agents.FRESH_TEMPERATURE) for s in fresh_seeds(seed)]
+                row = {"task": alarm["task"], "seed": seed, "solutions": solutions}
+                with write_lock:
                     fresh_out.write(json.dumps(row) + "\n")
                     fresh_out.flush()
-                row = run_alarm(model, task, alarm, seed)
-                breaker.ok()
-            except model_mod.ModelError as e:
-                previous = done.get((alarm["id"], seed)) or {}
-                row = {"alarm": alarm["id"], "seed": seed, "error": str(e)[:200], "attempts": previous.get("attempts", 0) + 1}
-                rows_out.write(json.dumps(row) + "\n")
-                rows_out.flush()
-                done[alarm["id"], seed] = row
-                if breaker.fail():
-                    raise SystemExit("circuit breaker: %d consecutive model failures" % breaker.failures)
-                continue
-            done[alarm["id"], seed] = row
-            rows_out.write(json.dumps(row) + "\n")
-            rows_out.flush()
-            log("%s seed %d (%d rows, %d model calls)" % (alarm["id"], seed, len(done), getattr(model, "calls", 0)))
+                fresh[key] = row
+        return run_alarm(model, task, alarm, seed)
+
+    finished, queue, running = True, iter(todo), {}
+    try:
+        with open(ROWS, "a") as rows_out, ThreadPoolExecutor(max_workers=workers) as pool:
+            def fill():
+                nonlocal finished
+                while len(running) < workers:
+                    item = next(queue, None)
+                    if item is None:
+                        return
+                    if breaker.expired():
+                        finished = False
+                        return
+                    running[pool.submit(work, *item)] = item
+            fill()
+            while running:
+                ready, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in ready:
+                    alarm, seed = running.pop(future)
+                    if future.cancelled():
+                        continue
+                    try:
+                        row = future.result()
+                        breaker.ok()
+                    except model_mod.ModelError as e:
+                        previous = done.get((alarm["id"], seed)) or {}
+                        row = {"alarm": alarm["id"], "seed": seed, "error": str(e)[:200], "attempts": previous.get("attempts", 0) + 1}
+                        if breaker.fail():
+                            finished = None
+                    done[alarm["id"], seed] = row
+                    rows_out.write(json.dumps(row) + "\n")
+                    rows_out.flush()
+                    if "error" not in row:
+                        log("%s seed %d (%d rows, %d model calls)" % (alarm["id"], seed, len(done), getattr(model, "calls", 0)))
+                if finished is None:
+                    for future in running:
+                        future.cancel()
+                    continue
+                fill()
+    finally:
+        fresh_out.close()
+    if finished is None:
+        raise SystemExit("circuit breaker: %d consecutive model failures" % breaker.failures)
     return finished
 
 
