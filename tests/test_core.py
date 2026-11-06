@@ -243,3 +243,14 @@ def test_parallel_breaker_stops_and_keeps_error_rows(tmp_path, monkeypatch):
     rows = [json.loads(l) for l in open(experiments.ROWS)]
     assert len(rows) >= 3 and all("error" in r for r in rows)
     assert len(rows) < len(alarms) * len(experiments.SEEDS)
+
+
+def test_report_traces_numbers_and_catches_typed_ones():
+    from lab import report
+    src = {"analysis": {"e1": [{"arm": "false", "a": "raw", "p": 0.0004}, {"arm": "real", "a": "raw", "p": 0.2}], "x": 12.34}}
+    t = "<p>Gain {{analysis:x|pct}}, {{analysis:e1.[arm=real,a=raw].p|p}}, {{analysis:e1.[arm=false].p|p}}.</p>"
+    assert report.render(t, src) == "<p>Gain 12.3%, p = 0.200, p < 0.001.</p>"
+    assert report.problems(t, src) == []
+    assert any("typed by hand" in p for p in report.problems(t + "<p>we gained 42%</p>", src))
+    assert any("unresolved" in p for p in report.problems("{{analysis:e1.[arm=none].p}}", src))
+    assert any("TODO" in p for p in report.problems("TODO: write", src))

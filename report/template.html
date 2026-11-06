@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reflexion Test Checker Report</title>
+<style>
+  @page { size: letter; margin: 0.6in; }
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 10.5pt; line-height: 1.45; color: #111; max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 18pt; margin: 0 0 4px; }
+  h2 { font-size: 13pt; margin: 16px 0 4px; border-bottom: 1px solid #ddd; }
+  h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #444; margin: 12px 0 4px; }
+  .byline { color: #666; margin-bottom: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4px 0 8px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 4px 8px; text-align: left; }
+  th { background: #f4f4f4; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { font-size: 9pt; color: #444; }
+  tr, .box, ul { break-inside: avoid; }
+  h2, h3, p:has(+ table) { break-after: avoid; }
+  .box { background: #fafafa; border: 1px solid #ddd; padding: 8px 12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<h1>When the Test Is Wrong: Replicating Reflexion and Testing a Test Checker</h1>
+<div class="byline">CS 520 final project. Team: Vedant, Adit, Amal, Reeshab.</div>
+
+<div class="box">
+<b>Summary.</b> TODO: write after results (three to four sentences: replication result, E1 answer, whether the Test Checker cleared its bars, and the main limitation).
+</div>
+
+<h2>Background and questions</h2>
+<p>Reflexion (Shinn et al., NeurIPS 2023) lets a code model test its own answer: a Test Writer writes unit tests, the Programmer writes code, and when a test fails a Reflector writes a short note on what went wrong before the next try. The paper reports large gains on HumanEval. But the tests are written by a model and can be wrong. When a correct answer fails a wrong test (a <i>false alarm</i>), the loop pushes the Programmer to break working code. When broken code fails a right test (a <i>real alarm</i>), the loop should fix it. We ask:</p>
+<ul>
+  <li><b>RP1.</b> Do the paper's saved GPT-4 logs reproduce its headline numbers?</li>
+  <li><b>RP2.</b> How often do the paper's own runs break working code after a wrong test?</li>
+  <li><b>E1.</b> Which message to the Programmer works best after an alarm: the raw test output, a reflection plus the output, or the reflection alone?</li>
+  <li><b>E2a&ndash;c.</b> Can a Test Checker tell false alarms from real ones, when can its verdict be trusted, and does adding it to the loop help?</li>
+  <li><b>E3.</b> Does the paper's gain hold up under stricter scoring and paired statistics?</li>
+</ul>
+
+<h2>RP1: the saved logs</h2>
+<p>We scored the saved logs from the authors' repository at commit 218cf0e, both as logged and by rerunning every final answer on the hidden tests in a sandbox with no network.</p>
+<table>
+<tr><th>Benchmark</th><th>Paper base</th><th>Paper Reflexion</th><th>Logged base</th><th>Logged Reflexion</th><th>Rerun base</th><th>Rerun Reflexion</th></tr>
+<tr><td>HumanEval (Python)</td><td class="n">{{replication:paper.humaneval.base|pct}}</td><td class="n">{{replication:paper.humaneval.reflexion|pct}}</td><td class="n">{{replication:rp1.humaneval.logged_base_pct|pct}}</td><td class="n">{{replication:rp1.humaneval.logged_reflexion_pct|pct}}</td><td class="n">{{replication:rp1.humaneval.rerun_base_pct|pct}}</td><td class="n">{{replication:rp1.humaneval.rerun_reflexion_pct|pct}}</td></tr>
+<tr><td>MBPP (Python)</td><td class="n">{{replication:paper.mbpp.base|pct}}</td><td class="n">{{replication:paper.mbpp.reflexion|pct}}</td><td class="n">{{replication:rp1.mbpp.logged_base_pct|pct}}</td><td class="n">{{replication:rp1.mbpp.logged_reflexion_pct|pct}}</td><td class="n">{{replication:rp1.mbpp.rerun_base_pct|pct}}</td><td class="n">{{replication:rp1.mbpp.rerun_reflexion_pct|pct}}</td></tr>
+</table>
+<p class="note">The HumanEval Reflexion log has {{replication:rp1.humaneval.reflexion_empty_answers|int}} empty answers. Rust logs: HumanEval-hard {{replication:other_logs.humaneval_rs_hard50.base.pct|pct}} to {{replication:other_logs.humaneval_rs_hard50.reflexion.pct|pct}}; MBPP {{replication:other_logs.mbpp_rs.base.pct|pct}} to {{replication:other_logs.mbpp_rs.reflexion.pct|pct}}.</p>
+<p>TODO: one paragraph interpreting RP1 (the HumanEval gain reproduces from the logs; the MBPP drop matches the paper; the base gap with the paper's own base).</p>
+
+<h2>RP2: how often the paper's loop breaks working code</h2>
+<p>On MBPP, {{replication:rp2.mbpp_reflections_sent|int}} of {{replication:rp2.mbpp_tasks|int}} tasks got a reflection. Of the reflected tasks where both saved baselines pass the hidden tests, {{replication:rp2.mbpp_reflected_both_baselines_pass_failed|int}} of {{replication:rp2.mbpp_reflected_both_baselines_pass|int}} ended up failing: working code was broken. Of the reflected tasks where both baselines fail, {{replication:rp2.mbpp_reflected_both_baselines_fail_gained|int}} of {{replication:rp2.mbpp_reflected_both_baselines_fail|int}} were fixed. A manual audit of the broken tasks found {{audit:wrong_test_confirmed|int}} confirmed and {{audit:wrong_test_likely|int}} likely wrong tests, {{audit:real_bug_or_right_test|int}} right tests, and {{audit:unclear|int}} unclear.</p>
+<p>TODO: one paragraph on what RP2 means for E1 and E2 (wrong tests are the main way the loop loses).</p>
+
+<h2>Method for E1 and E2</h2>
+<p>All new runs use qwen2.5-coder:7b (Ollama digest dae161e27b0e) on an Apple M2 Max, with the paper's Python prompts. The design, the alarm sets and all analysis code were frozen before any run, and later changes are dated in <code>design/amendments.md</code>.</p>
+<ul>
+  <li><b>False alarms</b> pair a verified reference solution with a Qwen-written test that it fails. <b>Real alarms</b> pair a saved GPT-4 answer that is truly wrong with a test it fails. The shown test is the only failing test the Programmer sees.</li>
+  <li><b>Primary set:</b> the tasks where GPT-4's saved answer fails hidden tests, so both arms come from the same tasks and the same test author ({{analysis:counts.by_group.primary_false_qwen|int}} false, {{analysis:counts.by_group.primary_real_qwen|int}} real). <b>Broad set:</b> {{analysis:counts.by_group.broad_false_qwen|int}} false alarms from other tasks, plus {{analysis:counts.by_group.broad_real_hidden|int}} real alarms from hidden tests and {{analysis:counts.by_group.broad_real_evalplus|int}} from EvalPlus cases.</li>
+  <li>Each alarm runs with {{design:seeds|int}} seeds at temperature {{design:temperature}}; seeds are averaged within an alarm, and the alarm is the unit of analysis.</li>
+  <li>The <b>opinion checker</b> reads the task, test and output and gives a verdict. The <b>run-it checker</b> writes {{design:fresh_per_seed|int}} fresh solutions at temperature {{design:fresh_temperature}} without seeing the test or the code, runs them on the failing input, and judges the test wrong when more of them agree with the code than with the test. The <b>unanimous</b> variant needs all of them to agree with the code.</li>
+  <li>Scoring is on EvalPlus (HumanEval+ v0.1.10, MBPP+ v0.2.0); hidden tests minus the shown test are a secondary score. Statistics are paired sign-flip tests and bootstrap 95% intervals over alarms, with Holm correction within each family.</li>
+</ul>
+<p class="note">Rows that failed {{design:max_row_attempts|int}} times: {{analysis:counts.error_rows|int}} of {{analysis:counts.rows|int}}. The first rows ran one call at a time; the rest ran {{design:workers|int}} at a time (see amendments).</p>
+
+<h2>E1: what to tell the Programmer</h2>
+<p>Share of alarms where the final code passes EvalPlus (kept after a false alarm, fixed after a real alarm), broad set.</p>
+<table>
+<tr><th>Arm</th><th>Comparison</th><th>n</th><th>First</th><th>Second</th><th>Difference</th><th>95% CI</th><th>Holm p</th></tr>
+<tr><td>False</td><td>raw vs reflection + output</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].n|int}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_plus].p_holm|p}}</td></tr>
+<tr><td>False</td><td>raw vs reflection only</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].n|int}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=false,a=raw,b=reflection_only].p_holm|p}}</td></tr>
+<tr><td>False</td><td>reflection + output vs reflection only</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].n|int}}</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=false,a=reflection_plus,b=reflection_only].p_holm|p}}</td></tr>
+<tr><td>Real</td><td>raw vs reflection + output</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].n|int}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_plus].p_holm|p}}</td></tr>
+<tr><td>Real</td><td>raw vs reflection only</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].n|int}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=real,a=raw,b=reflection_only].p_holm|p}}</td></tr>
+<tr><td>Real</td><td>reflection + output vs reflection only</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].n|int}}</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].a_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].b_pct|pct}}</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].diff_points|pts}}</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].ci_points|ci}}</td><td class="n">{{analysis:e1.[arm=real,a=reflection_plus,b=reflection_only].p_holm|p}}</td></tr>
+</table>
+<p>TODO: interpret E1 (which message wins in each arm, and whether the two arms pull in opposite directions).</p>
+
+<h2>E2a: can a checker spot wrong tests?</h2>
+<p>Share of alarms each checker flags as a wrong test, primary set. To pass, a checker must flag at least {{design:bar_false_min}}% of false alarms and at most {{design:bar_real_max}}% of real alarms.</p>
+<table>
+<tr><th>Checker</th><th>False alarms flagged</th><th>Real alarms flagged</th><th>Passes bars</th><th>Fisher p</th></tr>
+<tr><td>Opinion</td><td class="n">{{analysis:e2a.primary.opinion.flag_false_pct|pct}}</td><td class="n">{{analysis:e2a.primary.opinion.flag_real_pct|pct}}</td><td>{{analysis:e2a.primary.opinion.passes_bars|yesno}}</td><td class="n">{{analysis:e2a.primary.opinion.fisher_p_majority|p}}</td></tr>
+<tr><td>Run-it</td><td class="n">{{analysis:e2a.primary.runit.flag_false_pct|pct}}</td><td class="n">{{analysis:e2a.primary.runit.flag_real_pct|pct}}</td><td>{{analysis:e2a.primary.runit.passes_bars|yesno}}</td><td class="n">{{analysis:e2a.primary.runit.fisher_p_majority|p}}</td></tr>
+<tr><td>Unanimous</td><td class="n">{{analysis:e2a.primary.unanimous.flag_false_pct|pct}}</td><td class="n">{{analysis:e2a.primary.unanimous.flag_real_pct|pct}}</td><td>{{analysis:e2a.primary.unanimous.passes_bars|yesno}}</td><td class="n">{{analysis:e2a.primary.unanimous.fisher_p_majority|p}}</td></tr>
+</table>
+<p class="note">Broad set, run-it checker: {{analysis:e2a.broad.runit.flag_false_pct|pct}} of false and {{analysis:e2a.broad.runit.flag_real_pct|pct}} of real alarms flagged. Opinion checker: {{analysis:e2a.broad.opinion.flag_false_pct|pct}} and {{analysis:e2a.broad.opinion.flag_real_pct|pct}}.</p>
+<p>TODO: interpret E2a.</p>
+
+<h2>E2b: when can the run-it verdict be trusted?</h2>
+<p>Primary set, alarm-seed pairs. The run-it checker is right more often when its voters agree: {{analysis:e2b.primary.agreement_all_seeds.unanimous.pct|pct}} correct when all voters agree ({{analysis:e2b.primary.agreement_all_seeds.unanimous.n|int}} cases) against {{analysis:e2b.primary.agreement_all_seeds.split.pct|pct}} when they split ({{analysis:e2b.primary.agreement_all_seeds.split.n|int}} cases); seed-one Fisher test {{analysis:e2b.primary.agreement_seed1_fisher_p|p}}.</p>
+<p>TODO: add the solvability breakdown in words (it needs hidden tests, so it explains the result but cannot be used at run time), and interpret.</p>
+
+<h2>E2c: does the checker help the loop?</h2>
+<p>Each route against reflection plus output, primary set, EvalPlus. Positive differences favor the route.</p>
+<table>
+<tr><th>Route</th><th>Arm</th><th>Reflection + output</th><th>Route</th><th>Difference</th><th>95% CI</th><th>Holm p</th></tr>
+<tr><td>Run-it, then reflection</td><td>False</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Run-it, then reflection</td><td>Real</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Unanimous, then reflection</td><td>False</td><td class="n">{{analysis:e2c.primary.[arm=false,b=unanimous_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=unanimous_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=unanimous_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=unanimous_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=unanimous_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Unanimous, then reflection</td><td>Real</td><td class="n">{{analysis:e2c.primary.[arm=real,b=unanimous_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=unanimous_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=unanimous_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=unanimous_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=unanimous_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Opinion, then reflection</td><td>False</td><td class="n">{{analysis:e2c.primary.[arm=false,b=opinion_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=opinion_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=opinion_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=opinion_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=opinion_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Opinion, then reflection</td><td>Real</td><td class="n">{{analysis:e2c.primary.[arm=real,b=opinion_then_reflection].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=opinion_then_reflection].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=opinion_then_reflection].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=opinion_then_reflection].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=opinion_then_reflection].p_holm|p}}</td></tr>
+<tr><td>Run-it, then fresh solution (exploratory)</td><td>False</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_fresh].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_fresh].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_fresh].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_fresh].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=false,b=runit_then_fresh].p_holm|p}}</td></tr>
+<tr><td>Run-it, then fresh solution (exploratory)</td><td>Real</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_fresh].a_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_fresh].b_pct|pct}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_fresh].diff_points|pts}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_fresh].ci_points|ci}}</td><td class="n">{{analysis:e2c.primary.[arm=real,b=runit_then_fresh].p_holm|p}}</td></tr>
+</table>
+<p>Combining the arms needs a weight m, the share of alarms that are false. From the paper's MBPP logs we estimate m = {{analysis:m_hat}}. At that weight the run-it route changes the overall success rate by {{analysis:e2c_sweep_primary.runit_then_reflection.[at_estimate=true].diff_points|pts}} (95% CI {{analysis:e2c_sweep_primary.runit_then_reflection.[at_estimate=true].ci_points|ci}}), and the unanimous route by {{analysis:e2c_sweep_primary.unanimous_then_reflection.[at_estimate=true].diff_points|pts}} (95% CI {{analysis:e2c_sweep_primary.unanimous_then_reflection.[at_estimate=true].ci_points|ci}}).</p>
+<p>TODO: interpret E2c, including the sweep over m (a figure would help).</p>
+
+<h3>Real failures in the full loop</h3>
+<p>On the first {{analysis:real_loop.tasks_failing_first|int}} tasks whose first answer fails its own tests, the full {{design:max_attempts|int}}-try loop ends with EvalPlus-passing code {{analysis:real_loop.evalplus.plain_pct|pct}} of the time without the checker and {{analysis:real_loop.evalplus.checked_pct|pct}} with it ({{analysis:real_loop.evalplus.checked_vs_plain_p|p}}).</p>
+<p>TODO: interpret the real-loop check.</p>
+
+<h2>E3: does the paper's gain hold up?</h2>
+<table>
+<tr><th>Benchmark and score</th><th>n</th><th>Base</th><th>Reflexion</th><th>Fixed</th><th>Broken</th><th>95% CI (points)</th><th>McNemar p</th></tr>
+<tr><td>HumanEval, hidden tests</td><td class="n">{{replication:e3.humaneval.hidden.n|int}}</td><td class="n">{{replication:e3.humaneval.hidden.base_pct|pct}}</td><td class="n">{{replication:e3.humaneval.hidden.reflexion_pct|pct}}</td><td class="n">{{replication:e3.humaneval.hidden.fixed|int}}</td><td class="n">{{replication:e3.humaneval.hidden.broken|int}}</td><td class="n">{{replication:e3.humaneval.hidden.diff_ci_points|ci}}</td><td class="n">{{replication:e3.humaneval.hidden.mcnemar_p|p}}</td></tr>
+<tr><td>HumanEval, EvalPlus</td><td class="n">{{replication:e3.humaneval.evalplus.n|int}}</td><td class="n">{{replication:e3.humaneval.evalplus.base_pct|pct}}</td><td class="n">{{replication:e3.humaneval.evalplus.reflexion_pct|pct}}</td><td class="n">{{replication:e3.humaneval.evalplus.fixed|int}}</td><td class="n">{{replication:e3.humaneval.evalplus.broken|int}}</td><td class="n">{{replication:e3.humaneval.evalplus.diff_ci_points|ci}}</td><td class="n">{{replication:e3.humaneval.evalplus.mcnemar_p|p}}</td></tr>
+<tr><td>MBPP, hidden tests</td><td class="n">{{replication:e3.mbpp.hidden.n|int}}</td><td class="n">{{replication:e3.mbpp.hidden.base_pct|pct}}</td><td class="n">{{replication:e3.mbpp.hidden.reflexion_pct|pct}}</td><td class="n">{{replication:e3.mbpp.hidden.fixed|int}}</td><td class="n">{{replication:e3.mbpp.hidden.broken|int}}</td><td class="n">{{replication:e3.mbpp.hidden.diff_ci_points|ci}}</td><td class="n">{{replication:e3.mbpp.hidden.mcnemar_p|p}}</td></tr>
+<tr><td>MBPP, EvalPlus</td><td class="n">{{replication:e3.mbpp.evalplus.n|int}}</td><td class="n">{{replication:e3.mbpp.evalplus.base_pct|pct}}</td><td class="n">{{replication:e3.mbpp.evalplus.reflexion_pct|pct}}</td><td class="n">{{replication:e3.mbpp.evalplus.fixed|int}}</td><td class="n">{{replication:e3.mbpp.evalplus.broken|int}}</td><td class="n">{{replication:e3.mbpp.evalplus.diff_ci_points|ci}}</td><td class="n">{{replication:e3.mbpp.evalplus.mcnemar_p|p}}</td></tr>
+</table>
+<p>TODO: interpret E3.</p>
+
+<h2>Limits</h2>
+<p>TODO: one model size; Qwen-written tests stand in for GPT-4's; alarms on one task share voters; the fresh-solution route was picked after a pilot; batched decoding after the speed change.</p>
+
+<h2>Team contributions and AI use</h2>
+<p>TODO: each member's part, and how AI tools were used, per the course policy.</p>
+
+<p class="note">Every number in this report is filled in by <code>lab/report.py</code> from <code>results/*.json</code>; <code>python -m lab.report --verify</code> checks that none was typed by hand. Code, data and amendments: branch <code>final-project</code>.</p>
+</body>
+</html>
