@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-from . import agents, analysis, experiments, followup, model, paths, sets
+from . import agents, analysis, experiments, followup, model, paths, scoring, sets
 
 REPORT = paths.ROOT / "report"
 TEMPLATE = REPORT / "template.html"
@@ -77,7 +77,15 @@ def derived(result):
     nc_false = tables["primary_false"]["never_change"] - tables["primary_false"]["reflection_plus"]
     nc_real = tables["primary_real"]["never_change"] - tables["primary_real"]["reflection_plus"]
     breakeven["never_change"] = _breakeven(nc_false, nc_real)
+    # Post hoc: never changing the code against each route at the estimated m, with a bootstrap CI.
+    o = analysis.outcomes(sets.load_alarms(), rows, data_rows(scoring.VOTES), data_rows(experiments.FRESH),
+                          analysis.Scores(data_rows(scoring.SCORES)), analysis.PRIMARY_SCORE)
+    alarms = sets.load_alarms()
+    ids_false, ids_real = analysis._select(alarms, "primary", "false"), analysis._select(alarms, "primary", "real")
+    never_vs = {route: analysis.combined(o, o, ids_false, ids_real, "never_change", route, m)
+                for route in ["opinion_then_reflection", "runit_then_reflection", "runit_then_fresh", "reflection_plus"]}
     return {
+        "never_vs_at_m_hat": never_vs,
         "opinion_unparsed": sum(1 for r in rows if r.get("opinion") is None),
         "rows": len(rows),
         "loop_checked_same_as_first": sum(r["checked"]["code"] == r["first"] for r in loop),
