@@ -78,6 +78,35 @@ def _shown_hidden_overlap(alarms):
     return {"failing": failing, "passing": passing}
 
 
+def _clustered(o, alarms, m, pairs, reps=5000):
+    """Sensitivity check: the combined score at m, resampling whole tasks so both arms of a task move together."""
+    import numpy as np
+    amap = {a["id"]: a for a in alarms}
+    false_ids = [i for i in analysis._select(alarms, "primary", "false") if i in o]
+    real_ids = [i for i in analysis._select(alarms, "primary", "real") if i in o]
+    tasks = sorted({amap[i]["task"] for i in false_ids + real_ids})
+    by_task = {t: ([i for i in false_ids if amap[i]["task"] == t], [i for i in real_ids if amap[i]["task"] == t]) for t in tasks}
+
+    def stat(route, base, f_ids, r_ids):
+        a = np.mean([o[i][route] - o[i][base] for i in f_ids])
+        b = np.mean([o[i][route] - o[i][base] for i in r_ids])
+        return 100 * (m * a + (1 - m) * b)
+
+    out = {}
+    for route, base in pairs:
+        rng = np.random.default_rng(520)
+        values = []
+        for _ in range(reps):
+            pick = rng.choice(tasks, len(tasks))
+            f_ids = [i for t in pick for i in by_task[t][0]]
+            r_ids = [i for t in pick for i in by_task[t][1]]
+            if f_ids and r_ids:
+                values.append(stat(route, base, f_ids, r_ids))
+        out["%s_vs_%s" % (route, base)] = {"diff_points": round(stat(route, base, false_ids, real_ids), 1),
+                                            "ci_points": [round(float(v), 1) for v in np.percentile(values, [2.5, 97.5])]}
+    return out
+
+
 def derived(result):
     """Plain arithmetic on the analysis and raw rows, for numbers the prose needs. No model calls, no new tests."""
     rows = experiments.alarm_rows()
@@ -100,7 +129,10 @@ def derived(result):
     ids_false, ids_real = analysis._select(alarms, "primary", "false"), analysis._select(alarms, "primary", "real")
     never_vs = {route: analysis.combined(o, o, ids_false, ids_real, "never_change", route, m)
                 for route in ["opinion_then_reflection", "runit_then_reflection", "runit_then_fresh", "reflection_plus"]}
+    clustered = _clustered(o, alarms, m, [("runit_then_reflection", "reflection_plus"), ("opinion_then_reflection", "reflection_plus"),
+                                          ("runit_then_fresh", "reflection_plus"), ("never_change", "runit_then_fresh")])
     return {
+        "clustered": clustered,
         "never_vs_at_m_hat": never_vs,
         "opinion_unparsed": sum(1 for r in rows if r.get("opinion") is None),
         "sentinel_alarms": sum(1 for a in alarms if a["output"] in ("ERROR", "TIMEOUT")),
