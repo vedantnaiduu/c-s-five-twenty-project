@@ -1,7 +1,7 @@
 """The project as units. An edge exists only where a unit reads another unit's output."""
 import sys
 
-from lab import analysis, data, experiments, freeze, paths, scoring, sets
+from lab import analysis, data, experiments, followup, freeze, paths, scoring, sets
 
 PY = sys.executable
 MAX_MODEL_HOURS = 150
@@ -41,6 +41,10 @@ UNITS = [
      "done": scores_done, "failure": "scoring crash"},
     {"name": "analyze", "job": "all statistics", "needs": ["score", "replicate"], "cmd": [PY, "-m", "lab.analysis"],
      "done": lambda: analysis.is_current() and scores_done(), "failure": "analysis crash"},
-    {"name": "report", "job": "build the report from results", "needs": ["analyze"], "cmd": [PY, "-m", "lab.report"],
+    {"name": "run_e4", "job": "E4 follow-up runs on held-out tasks", "needs": ["freeze", "run_models"], "cmd": [PY, "-m", "lab.followup", "--max-minutes", "600"],
+     "done": followup.done, "failure": "circuit breaker", "long": True},
+    {"name": "analyze_e4", "job": "score and analyze E4", "needs": ["run_e4"], "cmd": [PY, "-m", "lab.followup", "--analyze"],
+     "done": lambda: followup.OUT.exists() and followup.done(), "failure": "E4 analysis crash"},
+    {"name": "report", "job": "build the report from results", "needs": ["analyze", "analyze_e4"], "cmd": [PY, "-m", "lab.report"],
      "done": lambda: _exists("report/final_report.pdf"), "failure": "number tracing fails"},
 ]

@@ -53,10 +53,49 @@ def _load(path):
         return json.load(f)
 
 
+def _breakeven(false_diff, real_diff):
+    """Share of false alarms m above which a route beats its baseline, when the arms disagree in sign."""
+    if false_diff is None or real_diff is None or (false_diff >= 0) == (real_diff >= 0):
+        return None
+    return round(-real_diff / (false_diff - real_diff), 2)
+
+
+def derived(result):
+    """Plain arithmetic on the analysis and raw rows, for numbers the prose needs. No model calls, no new tests."""
+    rows = experiments.alarm_rows()
+    loop = [r for r in data_rows(experiments.LOOP) if r.get("first_failed") and "plain" in r]
+    m = result["m_hat"]
+    tables = result["tables"][analysis.PRIMARY_SCORE]
+    combined = {route: round(m * tables["primary_false"][route] + (1 - m) * tables["primary_real"][route], 1)
+                for route in analysis.ROUTES}
+    breakeven = {}
+    for route in ["opinion_then_reflection", "runit_then_reflection", "unanimous_then_reflection", "runit_then_fresh"]:
+        diffs = {c["arm"]: c["diff_points"] for c in result["e2c"]["primary"] if c["b"] == route}
+        breakeven[route] = _breakeven(diffs.get("false"), diffs.get("real"))
+    nc_false = tables["primary_false"]["never_change"] - tables["primary_false"]["reflection_plus"]
+    nc_real = tables["primary_real"]["never_change"] - tables["primary_real"]["reflection_plus"]
+    breakeven["never_change"] = _breakeven(nc_false, nc_real)
+    return {
+        "opinion_unparsed": sum(1 for r in rows if r.get("opinion") is None),
+        "rows": len(rows),
+        "loop_checked_same_as_first": sum(r["checked"]["code"] == r["first"] for r in loop),
+        "loop_plain_same_as_first": sum(r["plain"]["code"] == r["first"] for r in loop),
+        "loop_n": len(loop),
+        "combined_at_m_hat": combined,
+        "breakeven_m": breakeven,
+    }
+
+
+def data_rows(path):
+    return [json.loads(line) for line in open(path)] if path.exists() else []
+
+
 def sources():
     alarms = _load(sets.ALARMS)
+    result = _load(paths.RESULTS / "analysis.json")
     return {
-        "analysis": _load(paths.RESULTS / "analysis.json"),
+        "analysis": result,
+        "derived": derived(result),
         "replication": _load(paths.RESULTS / "replication.json"),
         "audit": _load(paths.RESULTS / "rp2_audit.json")["counts"],
         "sets": alarms["summary"],
@@ -110,12 +149,16 @@ def render(template, src):
 def typed_numbers(template):
     """Digits written by hand in the template: text outside placeholders, tags and allowed names."""
     text = PLACEHOLDER.sub(" ", template)
+    # The reference list holds bibliographic numbers (years, volumes, pages), not results.
+    text = re.sub(r'<section class="refs">.*?</section>', " ", text, flags=re.S)
     text = re.sub(r"<style.*?</style>", " ", text, flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"&#?\w+;", " ", text)
     for token in sorted(ALLOWED_TOKENS, key=len, reverse=True):
         text = text.replace(token, " ")
-    return re.findall(r"\S*\d\S*", text)
+    tokens = re.findall(r"\S*\d\S*", text)
+    # Citation years such as "(Shinn et al., 2023)" are not results.
+    return [t for t in tokens if not re.fullmatch(r"\(?(19|20)\d\d[a-z]?[),;.]*", t)]
 
 
 def problems(template, src):

@@ -254,3 +254,23 @@ def test_report_traces_numbers_and_catches_typed_ones():
     assert any("typed by hand" in p for p in report.problems(t + "<p>we gained 42%</p>", src))
     assert any("unresolved" in p for p in report.problems("{{analysis:e1.[arm=none].p}}", src))
     assert any("TODO" in p for p in report.problems("TODO: write", src))
+
+
+def test_e4_fresh_loop_picks_fresh_solution_that_passes_remaining_tests():
+    from lab import followup
+    task = {"prompt": "def add(a, b):\n    pass\n"}
+    broken = "def add(a, b):\n    return a - b\n"
+    tests = ["assert add(1, 1) == 2", "assert add(2, 2) == 4"]
+    out = followup.run_fresh_loop(Fake(), task, broken, tests, 1, [broken, CODE, CODE])
+    assert out["stop"] == "fresh_selected" and out["code"] == CODE
+
+
+def test_e4_selection_is_by_order_and_waits_for_unsettled(monkeypatch):
+    from lab import followup
+    monkeypatch.setattr(followup, "TARGET", 2)
+    rows = {"a": {"first_failed": True, "plain": {}}, "b": {"first_failed": False}, "d": {"first_failed": True, "plain": {}}}
+    out, complete = followup.selected(rows, ["a", "b", "c", "d"])
+    assert [r for r in out] == [rows["a"]] and not complete
+    rows["c"] = {"first_failed": True, "plain": {}}
+    out, complete = followup.selected(rows, ["a", "b", "c", "d"])
+    assert complete and out == [rows["a"], rows["c"]]

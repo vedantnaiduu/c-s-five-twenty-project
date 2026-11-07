@@ -8,7 +8,7 @@ from . import paths
 FROZEN = paths.DESIGN / "freeze.json"
 COVERED = ["design/protocol.md", "design/alarms.json", "lab/agents.py", "lab/prompts.py", "lab/model.py",
            "lab/experiments.py", "lab/analysis.py", "lab/scoring.py", "lab/data.py", "lab/sandbox.py",
-           "lab/stats.py", "lab/sets.py", "loop/graph.py"]
+           "lab/stats.py", "lab/sets.py", "loop/graph.py", "lab/followup.py"]
 
 
 def current_hash():

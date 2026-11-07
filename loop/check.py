@@ -71,6 +71,15 @@ def gate_coverage():
     return good and pending == 0, "unsettled=%d errors=%d loop=%d exhausted=%s unscored=%d" % (unsettled, errors, used, exhausted, pending)
 
 
+def gate_e4():
+    from lab import followup
+    if not followup.done() or not followup.OUT.exists():
+        return False, "E4 runs or analysis missing"
+    before = followup.OUT.read_bytes()
+    r = run(PY, "-m", "lab.followup", "--analyze")
+    return r.returncode == 0 and followup.OUT.read_bytes() == before, "E4 analysis reproduces"
+
+
 def gate_analysis_repro():
     path = paths.RESULTS / "analysis.json"
     if not path.exists() or not analysis.is_current():
@@ -88,7 +97,7 @@ def gate_report():
     return r.returncode == 0, (r.stdout + r.stderr)[-300:]
 
 
-GATES = [gate_tests, gate_inputs, gate_clean_repo, gate_replication, gate_audit, gate_freeze, gate_coverage, gate_analysis_repro, gate_report]
+GATES = [gate_tests, gate_inputs, gate_clean_repo, gate_replication, gate_audit, gate_freeze, gate_coverage, gate_e4, gate_analysis_repro, gate_report]
 
 
 def main():

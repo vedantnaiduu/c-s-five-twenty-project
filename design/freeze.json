@@ -1,5 +1,5 @@
 {
- "sha256": "27ab5776481f5c402d0cbaf39ccd0b92b038b175853d9dc2616a74085b83603a",
+ "sha256": "131ea9d49aaae15c96cbcfb53820ecd998dcb5eb81d3be7f3384a58937d3fca9",
  "covers": [
   "design/protocol.md",
   "design/alarms.json",
@@ -13,6 +13,7 @@
   "lab/sandbox.py",
   "lab/stats.py",
   "lab/sets.py",
-  "loop/graph.py"
+  "loop/graph.py",
+  "lab/followup.py"
  ]
 }
