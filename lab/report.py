@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-from . import agents, analysis, experiments, model, paths, sets
+from . import agents, analysis, experiments, followup, model, paths, sets
 
 REPORT = paths.ROOT / "report"
 TEMPLATE = REPORT / "template.html"
@@ -25,14 +25,16 @@ HTML = REPORT / "final_report.html"
 PDF = REPORT / "final_report.pdf"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
-PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+):([^}|]+?)\s*(?:\|\s*([a-z]+)\s*)?\}\}")
+PLACEHOLDER = re.compile(r"\{\{\s*([a-z_0-9]+):([^}|]+?)\s*(?:\|\s*([a-z]+)\s*)?\}\}")
 TODO = "TODO"
 # Names that contain digits but are not results. Anything else with a digit must be a placeholder.
 ALLOWED_TOKENS = {"CS 520", "GPT-4", "qwen2.5-coder:7b", "218cf0e", "dae161e27b0e", "v0.1.10", "v0.2.0",
                   "NeurIPS 2023", "2023", "2026", "4px", "8px", "11px", "12px", "14px", "16px", "24px", "1px",
                   "0.5in", "0.6in", "720px", "100%", "#111", "#444", "#666", "#ddd", "#f4f4f4", "#fafafa", "1.45", "1.2",
                   "10.5pt", "9pt", "13pt", "18pt", "h1", "h2", "h3", "UTF-8",
-                  "RP1", "RP2", "E1", "E2", "95%", "E2a", "E2b", "E2c", "E3", "HumanEval+", "MBPP+", "GPT-4's", "M2"}
+                  "RP1", "RP2", "E1", "E2", "95%", "E2a", "E2b", "E2c", "E3", "HumanEval+", "MBPP+", "GPT-4's", "M2", "E4", "7B", "pass@1",
+                  # A conventional significance level and a figure quoted from Yu et al. (2025).
+                  "0.05", "62%"}
 
 
 def design():
@@ -100,6 +102,7 @@ def sources():
         "audit": _load(paths.RESULTS / "rp2_audit.json")["counts"],
         "sets": alarms["summary"],
         "design": design(),
+        "e4": _load(followup.OUT) if followup.OUT.exists() else {},
     }
 
 
