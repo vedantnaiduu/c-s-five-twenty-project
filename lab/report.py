@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-from . import agents, analysis, experiments, followup, model, paths, scoring, sets
+from . import agents, analysis, data, experiments, followup, model, paths, scoring, sets
 
 REPORT = paths.ROOT / "report"
 TEMPLATE = REPORT / "template.html"
@@ -62,6 +62,22 @@ def _breakeven(false_diff, real_diff):
     return round(-real_diff / (false_diff - real_diff), 2)
 
 
+def _shown_hidden_overlap(alarms):
+    """Alarms with no recorded shown_raw whose shown failing test, or only a shown passing test, is also a hidden test."""
+    bench = data.benchmarks()
+    failing = passing = 0
+    for a in alarms:
+        if a["shown_raw"]:
+            continue
+        task = bench[a["task"]]
+        hidden = {data.show_assert(task, h) for h in (data.hidden_asserts(task) or [])}
+        if a["test"] in hidden:
+            failing += 1
+        elif hidden & set(a["passing"]):
+            passing += 1
+    return {"failing": failing, "passing": passing}
+
+
 def derived(result):
     """Plain arithmetic on the analysis and raw rows, for numbers the prose needs. No model calls, no new tests."""
     rows = experiments.alarm_rows()
@@ -88,6 +104,9 @@ def derived(result):
         "never_vs_at_m_hat": never_vs,
         "opinion_unparsed": sum(1 for r in rows if r.get("opinion") is None),
         "sentinel_alarms": sum(1 for a in alarms if a["output"] in ("ERROR", "TIMEOUT")),
+        "shown_hidden_overlap": _shown_hidden_overlap(alarms),
+        "fenced_codes": sum(1 for r in rows for c in r["codes"].values() if c.lstrip().startswith("```")),
+        "codes": sum(len(r["codes"]) for r in rows),
         "rows": len(rows),
         "loop_checked_same_as_first": sum(r["checked"]["code"] == r["first"] for r in loop),
         "loop_plain_same_as_first": sum(r["plain"]["code"] == r["first"] for r in loop),
