@@ -3,3 +3,7 @@
 {"unit": "score", "rc": 0, "minutes": 19.7, "done": true, "tail": "scoring 3559 new answers\nvotes added: 1185\n", "at": "2026-11-06T17:15:51"}
 {"unit": "analyze", "rc": 0, "minutes": 0.0, "done": true, "tail": "analysis written\n", "at": "2026-11-06T17:15:53"}
 {"unit": "report", "rc": 0, "minutes": 0.0, "done": true, "tail": "report built with 11 TODO markers; --verify will fail until they are written\n", "at": "2026-11-06T17:15:55"}
+{"unit": "run_e4", "rc": 75, "minutes": 196.7, "done": false, "tail": "t; 60 failing so far)\ne4 mbpp_618_div_list (passed first; 60 failing so far)\ne4 HumanEval_68_pluck (failed first; 61 failing so far)\ne4 mbpp_456_reverse_string_list (passed first; 61 failing so far)\ne4 mbpp_606_radian_degree (passed first; 61 failing so far)\ne4 HumanEval_95_check_dict_case (passed first; 61 failing so far)\ne4 HumanEval_126_is_sorted (failed first; 62 failing so far)\nTIME_LIMIT e4\n", "at": "2026-11-07T03:31:28"}
+{"unit": "run_e4", "rc": 75, "minutes": 0.5, "done": false, "tail": "e4 HumanEval_31_is_prime (error; 62 failing so far)\nTIME_LIMIT e4\n", "at": "2026-11-07T03:31:59"}
+{"unit": "run_e4", "rc": 0, "minutes": 0.5, "done": true, "tail": "e4 HumanEval_31_is_prime (error; 62 failing so far)\nCOMPLETE\n", "at": "2026-11-07T03:32:29"}
+{"unit": "analyze_e4", "rc": 0, "minutes": 2.3, "done": true, "tail": "e4 analysis written: n=60\n", "at": "2026-11-07T03:34:46"}
