@@ -36,3 +36,14 @@ E4 tests these on tasks that no earlier experiment used, in the natural loop set
 **Scoring and tests.** EvalPlus is the primary score, and hidden tests are secondary. There are three confirmatory comparisons: checked against plain, fresh against plain, and fresh against never_retry. They use a paired sign-flip test and a bootstrap 95% CI, with Holm correction across the three. A comparison is called supported only if the Holm p is below 0.05 and the CI excludes zero. All other comparisons are descriptive.
 
 **Code.** `lab/followup.py`, added to the freeze before the run. The scoring is the same sandboxed EvalPlus and hidden-test runs that E1 to E3 use.
+
+## 2026-11-07 (addendum): code review notes after E4
+
+**Recorded late.** The E4 change also edited two frozen files that the entry above does not name: `loop/graph.py` (new `run_e4` and `analyze_e4` units, and the report now waits for E4) and `lab/freeze.py` (`lab/followup.py` added to the covered list). Both edits were made before the E4 run and were included in the re-freeze. Neither changes how any result is computed.
+
+**Review findings that do not change results, checked on the saved data:**
+- If a model error happens during E4, the scheduler can start more tasks than it needs. Tasks are selected by pool order, so the extra tasks waste time but do not change which tasks count. E4 had one task fail three times, and the target was reached.
+- In the E2c loop, a task that errors gives up its place to a later task. The E2c loop had no error rows.
+- Scoring runs tests from worker threads, and the sandbox starts processes with `preexec_fn`, which is not thread-safe. We re-scored a random sample of 300 answers one at a time. The new scores matched the saved scores exactly.
+- A fresh solution that times out or crashes the same way as the code counts as a vote for the code. This affects one built case. In both natural loops, no test that the checker dropped had a timeout or crash as its output.
+- `loop/check.py` used to overwrite `results/e4.json` while checking it. It now puts the original file back. The file had not changed.

@@ -152,6 +152,7 @@
   <li><b>Shared voters.</b> Cases on the same task share fresh solutions, so the E2b counts are not independent, and its tests are approximate.</li>
   <li><b>The estimate of m.</b> It comes from GPT-4 on MBPP and uses the correctness of the baseline answers, not of Reflexion's own first answers. Tasks where the two baselines disagree are left out. We give the break-even value of m for each route, and the natural loop suggests that m is also high for our model.</li>
   <li><b>Unparsed verdicts.</b> When the opinion checker gave no verdict ({{derived:opinion_unparsed|int}} of {{derived:rows|int}} runs), the run counted as "not flagged" and the route retried. Asking the checker again could only raise its flag rates slightly. It would not change its failure to separate the arms.</li>
+  <li><b>Votes on crashes.</b> A fresh solution votes for the code when it gives the same output, and the code does not treat a timeout or a crash as a special case. If the code and a fresh solution both time out, that counts as agreement. This affects {{derived:sentinel_alarms|int}} built case. In both natural loops we re-ran every test that the checker dropped, and none of them had a timeout or crash as its output.</li>
   <li><b>Batched decoding.</b> To finish in time, later runs sent {{design:workers|int}} requests at once. The rows written before this change are listed in <code>design/amendments.md</code>. In a timing check, batching changed the exact output of a small share of calls. All arms of a case ran under the same conditions, and every number is computed from the saved outputs.</li>
   <li><b>Follow-up after the fact.</b> E4 was designed after we saw the E1 and E2 results. It uses only new tasks and registered comparisons, but it is still a test of an idea that the earlier data suggested. It also uses one seed, and its task selection depends on the Test Writer producing assert-style tests.</li>
 </ul>
@@ -160,7 +161,13 @@
 <p>The Reflexion scores reproduce from the saved logs, but the gains are within paired noise, and on MBPP the loop lost more correct answers to likely or confirmed wrong tests ({{audit:wrong_test_confirmed|int}} confirmed and {{audit:wrong_test_likely|int}} likely) than it gained from reflection ({{replication:rp2.mbpp_reflected_both_baselines_fail_gained|int}}). In controlled cases, a reflection after a wrong test often broke correct code. Test Checkers did not reliably tell wrong tests from right ones on hard tasks, and execution-based checking worked only when the model could solve the task itself. On natural failures from a small open model, most failing self-written tests were wrong, and the main benefit of a checker was to stop the loop from changing correct code. For self-repair with model-written tests, the safest default is to change working code only when there is strong evidence that the test is right.</p>
 
 <h2>Team contributions and use of AI tools</h2>
-<p>TODO: each team member's part, in their own words.</p>
+<p>Each member's contributions, in their own words:</p>
+<ul>
+  <li><b>Vedant:</b> [to be completed by Vedant]</li>
+  <li><b>Adit:</b> [to be completed by Adit]</li>
+  <li><b>Amal:</b> [to be completed by Amal]</li>
+  <li><b>Reeshab:</b> [to be completed by Reeshab]</li>
+</ul>
 <p>We used Claude Code (Anthropic) as a coding assistant to write and test the experiment harness, the analysis scripts and the report generator, and to draft parts of this text. The team chose the research questions and approved the plan and its bars before any run. The coding assistant also helped with the RP2 audit, as noted above. Every number in this report is filled in by <code>lab/report.py</code> from the result files, and <code>python -m lab.report --verify</code> checks that no number was typed by hand.</p>
 
 <h2>References</h2>

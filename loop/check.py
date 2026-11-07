@@ -75,9 +75,14 @@ def gate_e4():
     from lab import followup
     if not followup.done() or not followup.OUT.exists():
         return False, "E4 runs or analysis missing"
+    # Rebuild, compare, and always put the committed file back, so a check never changes results.
     before = followup.OUT.read_bytes()
-    r = run(PY, "-m", "lab.followup", "--analyze")
-    return r.returncode == 0 and followup.OUT.read_bytes() == before, "E4 analysis reproduces"
+    try:
+        r = run(PY, "-m", "lab.followup", "--analyze")
+        same = r.returncode == 0 and followup.OUT.read_bytes() == before
+    finally:
+        followup.OUT.write_bytes(before)
+    return same, "E4 analysis reproduces"
 
 
 def gate_analysis_repro():

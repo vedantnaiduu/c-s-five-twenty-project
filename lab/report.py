@@ -87,6 +87,7 @@ def derived(result):
     return {
         "never_vs_at_m_hat": never_vs,
         "opinion_unparsed": sum(1 for r in rows if r.get("opinion") is None),
+        "sentinel_alarms": sum(1 for a in alarms if a["output"] in ("ERROR", "TIMEOUT")),
         "rows": len(rows),
         "loop_checked_same_as_first": sum(r["checked"]["code"] == r["first"] for r in loop),
         "loop_plain_same_as_first": sum(r["plain"]["code"] == r["first"] for r in loop),
@@ -184,6 +185,8 @@ def problems(template, src):
         out.append("numbers typed by hand: %s" % ", ".join(sorted(set(stray))[:20]))
     if TODO in template:
         out.append("%d TODO markers left" % template.count(TODO))
+    if "[to be completed by" in template:
+        out.append("%d team contribution placeholders left" % template.count("[to be completed by"))
     if "{{" in PLACEHOLDER.sub("", template):
         out.append("malformed placeholder")
     return out
@@ -192,7 +195,7 @@ def problems(template, src):
 def build():
     template = TEMPLATE.read_text()
     src = sources()
-    found = [p for p in problems(template, src) if not p.endswith("TODO markers left")]
+    found = [p for p in problems(template, src) if not p.endswith(("TODO markers left", "placeholders left"))]
     if found:
         raise SystemExit("\n".join(found))
     HTML.write_text(render(template, src))
