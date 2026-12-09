@@ -3,7 +3,7 @@
 <style>
   @page { size: Letter; margin: 0.34in 0.5in; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.24; }
+  body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.2pt; line-height: 1.2; }
   .eyebrow { color: #1d4ed8; font-size: 6.8pt; font-weight: 700; letter-spacing: .09em; margin: 0 0 2px; }
   h1 { color: #0f2747; font-size: 16.5pt; line-height: 1.08; margin: 0 0 3px; letter-spacing: -.01em; }
   .subtitle { color: #334155; font-size: 8.2pt; margin: 0 0 6px; }
@@ -24,57 +24,53 @@
 </style>
 </head>
 <body>
-<p class="eyebrow">CS 520 FINAL PROJECT PLAN &middot; REVISED NOV 4, 2026</p>
-<h1>Replicating Reflexion and Evaluating a Test Checker Agent</h1>
-<p class="subtitle">Original study: Shinn et al., <em>Reflexion</em> (NeurIPS 2023). Team: Vedant, Adit, Amal, Reeshab. <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a></p>
-<div class="scope"><strong>What changed.</strong> GPT-4's dated versions are shut down, so we replicate from the paper's saved GPT-4 answers. The extension studies what agents should pass to each other after a test fails, because wrong generated tests can make a retry break correct code. <strong>Please confirm that replication from saved answers is acceptable.</strong></div>
+<p class="eyebrow">CS 520 FINAL PROJECT PLAN &middot; REVISED DEC 8, 2026</p>
+<h1>When a Small Model Fails Its Own Test: Reflexion With One Local Model, and Keep-or-Switch</h1>
+<p class="subtitle">Original study: Shinn et al., <em>Reflexion</em> (NeurIPS 2023) [1]. Team: Vedant, Adit, Amal, Reeshab. <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a></p>
+<div class="scope"><strong>What changed after feedback.</strong> We no longer use GPT-4 (shut down) or a second model: <strong>one local model, Qwen3.5-9B, plays every role.</strong> The extension moves from describing how the loop breaks correct code to testing a fix, <strong>Keep-or-Switch (KoS)</strong>.</div>
 
-<h2>DATASETS AND CODE</h2>
-<p><strong>Paper repository:</strong> <code>noahshinn/reflexion</code> at <code>218cf0e</code>; saved GPT-4 answers for HumanEval-Python (164 tasks) and MBPP-Python (397).<br>
-<strong>Added benchmark:</strong> EvalPlus HumanEval+ v0.1.10 and MBPP+ v0.2.0, used only for scoring.<br>
-<strong>Extension model:</strong> the paper's prompts on Qwen2.5-Coder-7B (Ollama <code>dae161e27b0e</code>), run locally on an M2 Max with 64 GB.</p>
+<h2>MODEL, DATA AND TERMS</h2>
+<p><strong>Model:</strong> <code>qwen3.5:9b</code> on Ollama (thinking off), M2 Max, 64 GB; digest, seeds and raw outputs logged. <strong>Tasks:</strong> the 516 Python tasks from the paper's repository that EvalPlus covers (161 HumanEval, 355 MBPP), with the paper's prompts. <strong>Score:</strong> EvalPlus HumanEval+ / MBPP+ [2], in a no-network sandbox. <strong>Splits:</strong> a fixed hash of the task name orders the tasks; the Dec 8 pilot used the first 72 (dev); the rest are held out and scored once, after the Dec 9 freeze.<br>
+<strong>Terms.</strong> <em>Reflexion loop:</em> the model writes code and 6 tests; on a failure it writes a reflection and a new version (up to 4 retries, 8 calls). <em>Alarm:</em> the first answer fails one of its own tests. <em>Broken / fixed:</em> a first answer that passes EvalPlus is replaced by one that fails, or the reverse. <em>Blind resampling</em> [5]: 4 fresh solutions that never see the first answer, its tests or any feedback; take the first that passes all self-tests, else keep the first answer.</p>
 
 <h2>RESEARCH QUESTIONS</h2>
-<h3>Replicate</h3>
-<p class="rq"><strong>RP1.</strong> Do the paper's pass rates match its saved logs and a clean rerun of its saved answers? <span class="sofar">So far: MBPP's logged rates match exactly (80.1&rarr;77.1%). HumanEval's baseline does not: 80.1% in the paper, 86.0% in the log; 14 Reflexion failures have no saved code.</span></p>
-<p class="rq"><strong>RP2.</strong> The paper blames MBPP's drop on tests that pass wrong code. Do the logs agree? <span class="sofar">So far: among reflected tasks both baselines pass, 28/98 fail after reflection, which points to tests rejecting good code. Test validity is not yet audited.</span></p>
-<h3>Extend</h3>
-<p class="rq"><strong>E1.</strong> Which message to the Programmer (raw output, reflection plus output, reflection only) best (a) keeps correct code after a <em>false alarm</em> (wrong test) and (b) fixes broken code after a <em>real alarm</em> (right test)?</p>
-<p class="rq"><strong>E2.</strong> We add a Test Checker agent between tests and Programmer, either an <em>opinion</em> checker (reads the description and test) or a <em>run-it</em> checker (3 fresh solutions, written without seeing the test or code, vote on the failing input). (a) Can it tell wrong tests from right ones? (b) When can its verdict be trusted: does accuracy depend on whether the model can solve the task, and does voter agreement predict that at run time? (c) Does a checked retry beat one-retry reflection?</p>
-<p class="rq"><strong>E3 (analysis only).</strong> Do the paper's gains hold under paired tests and EvalPlus? <span class="sofar">So far: neither change is significant (HumanEval p=.146, MBPP p=.066).</span></p>
+<p class="rq"><strong>RP1.</strong> Does Reflexion's gain over a single answer hold for a small local model? First answer vs. the paper's loop, all 516 tasks, paired.</p>
+<p class="rq"><strong>RP2.</strong> What does the loop change after an alarm? Counts of broken, fixed and unchanged answers, and of wrong first answers that pass all their own tests (no alarm-triggered method can reach these). <span class="sofar">Earlier (Qwen2.5-Coder-7B): reflection broke correct code 33% of the time vs. 12% with raw test output; on 60 alarm tasks the loop lowered EvalPlus from 88% to 72%.</span></p>
+<p class="rq"><strong>E1.</strong> After an alarm, is KoS no worse than keeping the first answer (margin 2 points), and does it beat it? Secondary: KoS vs. blind resampling and vs. the largest group on the same programs.</p>
+<p class="rq"><strong>E2.</strong> Which part does the work? Threshold (2, 3 or 4 of 4) and veto on/off (off = largest group), on the same programs, no extra calls.</p>
+<h3>KoS method (only after an alarm; 5 calls vs. up to 8 for Reflexion)</h3>
+<p>(1) Draw the 4 blind fresh solutions. (2) One call writes 8 test <em>inputs</em> with no expected values; add the inputs of the failing self-tests. (3) Run all 5 programs on them; drop inputs where most programs crash; a crash never counts as agreement; programs with identical outputs on every remaining input form a group (exact rules in the Dec 9 freeze entry). (4) <em>Veto:</em> keep the first answer unless it is alone and exactly one group of at least 2 fresh solutions exists; then switch to that group's first-drawn member. A <em>blocked fix</em> is a kept wrong first answer when some fresh solution passes EvalPlus.<br>
+<strong>Rejected:</strong> editing the failed code (small models copy it [5]); trusting model-written expected values [6]; asking the model if a test is wrong (near chance in Nov).</p>
 
 <h2>EXPERIMENTS</h2>
 <table>
-<tr><th style="width:15%">Questions</th><th style="width:43%">Data</th><th>Method and score</th></tr>
-<tr><td>RP1, RP2, E3</td><td>All saved GPT-4 answers</td><td>Rerun in a no-network sandbox; McNemar tests and bootstrap 95% CIs</td></tr>
-<tr><td>E2a&ndash;c (primary)</td><td>65 tasks GPT-4 failed, all tests written by Qwen (49 false, 31 real alarms so far). False alarm: reference + test it fails. Real alarm: GPT-4 answer + test the reference passes and it fails.</td><td>One retry, 3 seeds averaged per task. Score on EvalPlus and hidden tests minus the shown test. Winner by m&middot;kept + (1&minus;m)&middot;fixed, where m is the share of failures on correct code, swept 0&ndash;1. Holm correction.</td></tr>
-<tr><td>E1a&ndash;b, E2c</td><td>About 180 false alarms on any task; about 100 real alarms from hidden tests (49 used in pilots, reported with and without) and EvalPlus</td><td>Same as above; correct code kept and broken code fixed reported separately</td></tr>
+<tr><th style="width:11%">Questions</th><th style="width:30%">Data</th><th>Method and score</th></tr>
+<tr><td>RP1, RP2</td><td>All 516 tasks</td><td>Exact McNemar test and bootstrap 95% CI on EvalPlus; counts</td></tr>
+<tr><td>E1, E2</td><td>Held-out alarm tasks (about 265 of 444); all arms share first answer, tests, fresh solutions, inputs</td><td>Primary: KoS vs. keep-first, non-inferiority at 2 points (one-sided 95% CI), then superiority (exact McNemar). Secondary, Holm-corrected: vs. blind resampling, vs. largest group. Broken counts vs. Reflexion reported, not tested. E2 is descriptive</td></tr>
 </table>
-<p><strong>Real-loop check (E2c):</strong> full 5-try loop with and without the checker, 30 tasks, 1 seed. <strong>Cost:</strong> about 8,500 model calls, roughly 28 hours at the pilot's 11.8 s/call on an otherwise idle Mac.</p>
-<h3>Pilot evidence: three separate runs, bars set beforehand (run 3 is the same-task test)</h3>
+<p><strong>Cost:</strong> about 4,100 calls, about 15 hours at the pilot's measured 13 s per call; first answers and the loop do not depend on KoS, so they start Dec 9. <strong>Fallback</strong> if not done by Dec 11 noon: KoS and its controls on the first held-out alarm tasks in hash order, RP1 in full. <strong>Go/no-go (from the pilot):</strong> go, with the narrower claim: KoS is tested as a safe gate (no broken answers) whose gain is limited by how well agreement finds correct fresh solutions; the threshold is frozen at 2 of 4, the best on dev.</p>
+<h3>Pilot evidence (Dec 8, dev tasks only)</h3>
 <table class="num">
-<tr><th>Checker</th><th>Called wrong test wrong (bar &ge;50%)</th><th>Called right test wrong (bar &le;25%)</th><th>Result</th></tr>
-<tr><td>Opinion (runs 1; 2)</td><td>15/20; 13/20</td><td>14/20; 16/20</td><td>Fails</td></tr>
-<tr><td>Run-it, unmatched tasks (run 2)</td><td>19/20</td><td>5/20</td><td>Passes, at the limit</td></tr>
-<tr><td>Run-it, same hard tasks (run 3)</td><td>27/49 (55%)</td><td>10/31 (32%)</td><td>Fails</td></tr>
+<tr><th>40 alarm tasks (24 first answers correct, 16 wrong)</th><th>Pass</th><th>Broken</th><th>Fixed</th></tr>
+<tr><td>Keep first answer (0 calls)</td><td>24/40</td><td>0</td><td>0</td></tr>
+<tr><td>Reflexion loop (up to 8 calls)</td><td>21/40</td><td>7</td><td>4</td></tr>
+<tr><td>Blind resampling (4 calls)</td><td>24/40</td><td>0</td><td>0</td></tr>
+<tr><td>Largest group, no veto (5 calls)</td><td>25/40</td><td>0</td><td>1</td></tr>
+<tr><td>KoS, 2 of 4 agree / 3 of 4 agree (5 calls)</td><td>25/40 / 24/40</td><td>0 / 0</td><td>1 / 0</td></tr>
 </table>
-<p>Run 3 split after the fact: when at least 2 of 3 voters pass the hidden tests, 13/15 vs 0/11; when none do, 7/27 vs 9/16. Exploratory, but it motivates E2b. The checker is not yet shown to work. Run 2 on EvalPlus: reflection kept 16/20, fixed 4/20; checker then reflection kept 20/20, fixed 3/20.</p>
+<p>First answers pass on 48 of 72 dev tasks; 43 raise an alarm. Reflexion broke 7 of 24 correct answers (29%); KoS broke none. But in 7 of the 16 wrong answers a correct fresh solution existed and no rule picked it: the model's own inputs rarely separate right from wrong programs, and one extra call asking for inputs where two programs differ changed no decision. Footprint (AUROC 0.50) is dropped. Exploratory.</p>
 
 <h2>RISKS AND MITIGATIONS</h2>
 <table>
 <tr><th style="width:31%">What may go wrong</th><th>Mitigation</th></tr>
-<tr><td>Saved-answer replication is rejected</td><td>Also rescore saved Rust and LeetcodeHard logs; Qwen rerun only as a labeled sanity check</td></tr>
-<tr><td>Checker fails on hard tasks (seen in run 3)</td><td>Same tasks and test author for both alarm types; E2b reports when it works; a negative result still answers E2</td></tr>
-<tr><td>Fresh solutions share the code's mistake</td><td>Count blocked fixes as a cost; test whether voter agreement flags these cases</td></tr>
-<tr><td>Qwen repairing GPT-4 code is artificial</td><td>Qwen's own failures are too rare (6 of 114), so we state this limit and run the real-loop check</td></tr>
-<tr><td>Too few fixes to detect differences</td><td>Simulated power at 100 real alarms: 77% for 20 points, 23% for 10; E1 reports effect sizes</td></tr>
-<tr><td>Overlap with prior work [3, 4]</td><td>Finish the literature check by Nov 12 and narrow the question if needed</td></tr>
-<tr><td>Unsafe code or crashes</td><td>No-network sandbox with CPU limits; resumable runs that log and skip Ollama errors</td></tr>
+<tr><td>No gain over keep-first (pilot: +1 of 40)</td><td>Primary test is non-inferiority; we report the minimum detectable effect and the blocked fixes as the measured limit of agreement-based selection</td></tr>
+<tr><td>Fresh solutions share the first answer's misreading</td><td>Count and audit blocked fixes (invalid input, wrong expected value, misread task, format)</td></tr>
+<tr><td>Overlap with prior work [3&ndash;5]</td><td>We claim only a keep-first veto tested against same-pool controls</td></tr>
 </table>
 
-<h2>TEAM AND SCHEDULE (PROPOSED)</h2>
-<p><strong>Vedant:</strong> replication, runs, integration. <strong>Adit:</strong> harness and checkers. <strong>Amal:</strong> task sets, hand-audit of wrong tests. <strong>Reeshab:</strong> stats, literature.<br>
-<strong>Nov 5</strong> check-in &middot; <strong>Nov 6&ndash;12</strong> build and freeze &middot; <strong>Nov 13&ndash;22</strong> runs &middot; <strong>Nov 23&ndash;Dec 6</strong> analysis &middot; <strong>Dec 7&ndash;12</strong> report &middot; <strong>Dec 13&ndash;15</strong> buffer (due Dec 15)</p>
-<p class="refs">[1] arXiv:2303.11366. [2] github.com/evalplus/evalplus. [3] Semantic-entropy test validation, arXiv:2411.08254. [4] Repair or Resample, arXiv:2608.25920.</p>
+<h2>TEAM AND SCHEDULE</h2>
+<p><strong>Vedant:</strong> runs, integration. <strong>Adit:</strong> KoS harness on <code>lab/</code>. <strong>Amal:</strong> splits, audit of broken and blocked cases. <strong>Reeshab:</strong> stats, related work.
+<strong>Dec 8</strong> pilot &middot; <strong>Dec 9</strong> freeze &middot; <strong>Dec 9&ndash;11</strong> runs &middot; <strong>Dec 12&ndash;13</strong> analysis &middot; <strong>Dec 14</strong> report &middot; <strong>Dec 15</strong> due</p>
+<p class="refs">[1] arXiv:2303.11366. [2] github.com/evalplus/evalplus. [3] CodeT, arXiv:2207.10397. [4] MBR-exec, arXiv:2204.11454. [5] Verma, Try Again, Don't Look Back, arXiv:2607.26117. [6] Chen et al., Revisit Self-Debugging with Self-Generated Tests, arXiv:2501.12793.</p>
 </body>
 </html>
