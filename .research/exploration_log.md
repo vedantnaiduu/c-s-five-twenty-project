@@ -1,0 +1,80 @@
+# Overnight exploration log (Dec 8-9, 2026): finding the right program among candidates
+
+Goal (Vedant, 12/8 ~21:00): get a real gain. Core gap from pilot: in 7 of 16 wrong-first alarm tasks a correct fresh solution exists, but agreement-based selection can't find it.
+Rules: dev tasks only (hash-ordered pool); EvalPlus labels used only to score methods; every model call cached; held-out set untouched.
+
+## Running
+- Dev extension: more alarm tasks with 8 fresh solutions each (no Reflexion arm) -> more dev data, k=4 vs k=8.
+- Research: Claude web agent (selection_methods.md), Gemini Deep Research #2 (gemini_deep_research_selection.md), Codex brainstorm on the actual failing tasks (codex_selection_ideas.md).
+
+## Methods tried
+| # | Method | Calls/task | Dev result (40 alarm tasks: 24 first correct, 16 wrong) | Notes |
+|---|---|---|---|---|
+| 0 | keep first | 0 | 24 pass | baseline |
+| 1 | KoS 2-of-4 agreement | 5 | 25 pass, broke 0, fixed 1 | pilot |
+| 2 | + inputs that split two programs | +1 | no change | model inputs don't discriminate |
+| 3 | docstring-example filter (HumanEval only) | 0 | 25 pass, broke 0, fixed 1 | only closest_vowel |
+| 4 | drop programs that don't compile (truncated at token limit), then KoS t=2 / plurality | 0 extra | 26 / 27 pass, broke 0 | 3 of 7 recoverable cases had a truncated c0 or candidate; crash-drop rule was hiding the correct group |
+| 5 | + 150 model-free fuzzed inputs (type-aware mutation of the model's inputs), exact grouping | 0 extra | KoS t=2 24, plurality 26 | fuzz splits correct programs apart on out-of-domain inputs |
+| 6 | **soft agreement (MBR-exec): score = sum of agreement fractions with other programs, on model inputs + 150 fuzzed inputs; switch if best > c0** | 0 extra (5 calls total) | **28 pass, broke 0, fixed 4** (sort_array, closest_vowel, sequences, remove_length) | best so far; tuned on these 40, needs confirmation on new dev tasks |
+
+## Diagnosis of the 7 recoverable cases (Dec 8, 21:40)
+- 4 are agreement-solvable once truncated programs are dropped and fuzzed inputs are added (correct group exists).
+- 3 have a WRONG majority (is_Sum_Of_Powers_Of_Two 3 wrong vs 1 right; jacobsthal_num c0+2 wrong vs 1 right; find_Odd_Pair depends on N != len(A)). No agreement rule can fix these; they need an oracle independent of the model's code (multiple-choice on the shortest disagreeing input, or brute-force reference). Running now.
+| 7 | Coder-Reviewer likelihood (same Qwen3.5-9B weights via MLX 4-bit; log p(docstring given code) + log p(code given spec), per token) | 0 Ollama calls, 5 forward passes | alone: pair AUROC 0.77, 28/41 pass but broke 1; added to soft-MBR: 29/41, fixes find_Odd_Pair but loses sort_array | a real, independent signal, but net zero on top of soft-MBR; needs a second runtime; dropped |
+
+(Note: n is 41 from 22:00 on: the extension added a 41st alarm task; first answer correct there.)
+
+## Validation on new dev tasks (22:55): soft-MBR FAILS to generalise
+13 new alarm tasks from the extension (8 fresh solutions each). Keep-first 9 pass. Soft-MBR (k=4): 9 pass, broke 1 (extract_even), fixed 1 (closest_integer). k=8: 8 pass, broke 2 (+starts_one_ends). Cause: wrong solutions that agree with each other outvote a correct first answer. Agreement alone is not safe; the 28/40 on the original set was partly overfit.
+Next: "agreement proposes, spec-only check disposes": switch only if a 2-option multiple-choice question on the smallest input where c0 and the proposal differ (asked in both option orders, twice) sides with the proposal.
+| 8 | brute-force reference oracle (2 refs must agree) on shortest disagreeing input | 2 | 26/41, broke 1, fixed 2 | unsafe alone |
+| 9 | multiple-choice oracle (both orders must agree) | 2 per input | 25/41, broke 1, fixed 1 | abstains often (order flips answer) |
+| 10 | **propose (soft-MBR, k=4) then verify (2-option MC on 2 smallest c0-vs-proposal disagreements, both must side with proposal); always switch if c0 does not compile** | 5 + 0-4 | orig 26/40 (broke 0, fixed 2); **new 10/13 (broke 0, fixed 1)**; total 36/53 vs keep 33/53 | first design that holds on fresh tasks with zero breaks. Honest caveat: 2 of the 3 fixes are the "first answer doesn't compile" rule; the verify step itself fixed 1 (closest_integer) and blocked 2 bad switches (starts_one_ends, extract_even) |
+
+## 01:00: design #10 (propose then MC-verify) on 73 dev alarm tasks
+- Original 40: keep 24 -> 26 (broke 0, fixed 2). New 33 (never used for design): keep 22 -> 23 (broke 0, fixed 1). Total 46 -> 49 of 73, 0 broken.
+- Verifier blocked 3 bad switches (starts_one_ends, extract_even, check_tuplex -> all kept), made 1 good switch (closest_integer), 1 wrong->wrong switch (is_Sum_Of_Powers).
+- Only 15 of 73 tasks get a proposal at all.
+- Ceiling: of 31 wrong first answers (78 tasks), only 11 have any correct fresh solution with k=4, 12 with k=8. More plain resamples barely raise the ceiling: errors are correlated (consistent with Verification Trap 2610.05170, Coding Triangle 2507.06138). So the binding constraint is now candidate diversity, not only selection.
+
+## 02:45: verifier = open output prediction (3 samples, strict majority) instead of multiple choice
+66 tasks (all available when it started): keep 41 -> **45, broke 0, fixed 4** (sort_array*, sequences*, closest_integer, replace_list; * = first answer doesn't compile). New-task split: 17 -> 19 (fixed 2, broke 0). Better than MC: also fixes replace_list and refuses the wrong->wrong switch on is_Sum_Of_Powers.
+Cost: 5 calls + 3 per checked input (<=2 inputs), only when a switch is proposed (15 of 73 tasks).
+Post-hoc relaxed rule (switch if >=1 'prop' vote and no 'c0' vote) would add closest_vowel and remove_length with 0 breaks on this data, but it was chosen after seeing the votes; not adopted.
+Running pred verifier on all 93 dev rows now.
+
+## 03:30: verifiers on all dev rows
+- Output-prediction verifier (82 tasks): keep 49 -> 53, broke 0, fixed 4 (new-task split 25 -> 27).
+- "Choose the reading" verifier (77 tasks, 2 calls per input): keep 47 -> 51, broke 0, fixed 4 (new split 23 -> 24). Fixes closest_vowel (pred does not); misses replace_list (pred fixes). Both block all 3 harmful switches.
+- The two verifiers are complementary; their union would fix 5 with 0 breaks on this data, but that combination is post hoc.
+
+## Restate-first fresh solutions (40 tasks, 4 each)
+- 47 of 160 were cut off at the 1,400-token limit (the model writes long analyses) -> no code. Among those that parsed, correct rate is similar to plain resamples (~0.58 vs 0.62).
+- Ceiling on 14 wrong-first tasks: plain 6, restate 4, **either pool 8**: restate-first found a correct solution on 2 tasks where 4 plain resamples found none (intersection, is_woodall). Mixed prompting raises the ceiling; plain resampling (k=4 -> 8) did not.
+- Re-generating the cut-off ones with a 3,000-token limit to test a 2 plain + 2 restate pool at equal cost.
+
+## 05:05: mixed pool test (40 tasks, propose + prediction check)
+plain4 29, mix 2 plain + 2 restate 29, restate4 29 (keep 26; broke 0 for all). Mixing raises the ceiling (6 -> 8 wrong-first tasks with a correct candidate) but the selector cannot pick the extra correct ones, and restate-first costs ~2-3x the tokens. Not adopted.
+
+## Settled design (Dec 9, 05:15): KoS v2 = propose, then check
+4 blind resamples; drop non-compiling programs; model inputs + failing self-test inputs + 150 model-free mutations; soft agreement proposes; output-prediction check (3 samples, 2 shortest disagreeing inputs, both must match) disposes; switch outright if the first answer does not compile.
+Dev (82 alarm tasks): keep 49 -> 53, 0 broken, 4 fixed. Agreement without check: 55, 1 broken, 7 fixed (secondary arm).
+Splits now: dev = first 173 hash-ordered tasks (158 scorable); held-out = 358 scorable (~195 alarms expected).
+Plan HTML/PDF updated, NOT committed (waiting for Vedant).
+
+## Dec 10 pre-registration (written before any result of these runs)
+
+Vedant's decisions (Dec 9 evening): cut-off fix option (b); run the top 3 experiments; no benchmark-convention tricks (paper submission), so the "convention mutants + fixed prior" idea is dropped and replaced by answer-key selection (Finding C).
+
+Cut-off fix: every model reply gets up to 4000 tokens; a reply that still hits the limit is re-asked with a new seed (up to 2 times) and otherwise marked [CUT OFF] and treated as no answer. Our own question prompts ask for brief reasoning. Reflexion's paper prompts are unchanged.
+
+Rerun: all 82+ EvalPlus-covered dev alarm tasks regenerated under this rule (first answers and fresh samples only where the old reply did not compile; Reflexion in full).
+
+Arms (scratchpad pilot3k/exp3.py): keep, refl, kos (Dec 9 rule), e1 (check fixed: in-spec questions only, int/float-tolerant compare, short prompt, redraw missing answers), e2 (e1 + docstring-example gate), e3 (answer key over c0, 4 fresh, Reflexion code; switch if best beats c0 by >= 2 keys and keeps every example c0 passes).
+
+Success criteria, judged on the REST split (tasks outside the original first-40 set):
+- e1: at least +1 net fix over kos and 0 broken.
+- e2: at least 1 fix over e1 and 0 broken.
+- e3: at least 2 fixes over e2 and 0 broken.
+The first-40 set is reported but not used to judge. Nothing will be tuned after seeing the REST results; any change after that is a new design for the held-out run only.

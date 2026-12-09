@@ -3,7 +3,7 @@
 <style>
   @page { size: Letter; margin: 0.34in 0.5in; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8.2pt; line-height: 1.2; }
+  body { margin: 0; color: #111827; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; line-height: 1.2; }
   .eyebrow { color: #1d4ed8; font-size: 6.8pt; font-weight: 700; letter-spacing: .09em; margin: 0 0 2px; }
   h1 { color: #0f2747; font-size: 16.5pt; line-height: 1.08; margin: 0 0 3px; letter-spacing: -.01em; }
   .subtitle { color: #334155; font-size: 8.2pt; margin: 0 0 6px; }
@@ -24,53 +24,52 @@
 </style>
 </head>
 <body>
-<p class="eyebrow">CS 520 FINAL PROJECT PLAN &middot; REVISED DEC 8, 2026</p>
+<p class="eyebrow">CS 520 FINAL PROJECT PLAN &middot; REVISED DEC 9, 2026</p>
 <h1>When a Small Model Fails Its Own Test: Reflexion With One Local Model, and Keep-or-Switch</h1>
 <p class="subtitle">Original study: Shinn et al., <em>Reflexion</em> (NeurIPS 2023) [1]. Team: Vedant, Adit, Amal, Reeshab. <a href="https://github.com/vedantnaiduu/c-s-five-twenty-project">github.com/vedantnaiduu/c-s-five-twenty-project</a></p>
-<div class="scope"><strong>What changed after feedback.</strong> We no longer use GPT-4 (shut down) or a second model: <strong>one local model, Qwen3.5-9B, plays every role.</strong> The extension moves from describing how the loop breaks correct code to testing a fix, <strong>Keep-or-Switch (KoS)</strong>.</div>
+<div class="scope"><strong>What changed after feedback.</strong> We no longer use GPT-4 (shut down) or a second model: <strong>one local model, Qwen3.5-9B, plays every role.</strong> The extension moves from describing how the loop breaks correct code to testing a fix, <strong>Keep-or-Switch (KoS)</strong>, redesigned Dec 9 after the first version did not help.</div>
 
 <h2>MODEL, DATA AND TERMS</h2>
-<p><strong>Model:</strong> <code>qwen3.5:9b</code> on Ollama (thinking off), M2 Max, 64 GB; digest, seeds and raw outputs logged. <strong>Tasks:</strong> the 516 Python tasks from the paper's repository that EvalPlus covers (161 HumanEval, 355 MBPP), with the paper's prompts. <strong>Score:</strong> EvalPlus HumanEval+ / MBPP+ [2], in a no-network sandbox. <strong>Splits:</strong> a fixed hash of the task name orders the tasks; the Dec 8 pilot used the first 72 (dev); the rest are held out and scored once, after the Dec 9 freeze.<br>
+<p><strong>Model:</strong> <code>qwen3.5:9b</code> on Ollama (thinking off), M2 Max, 64 GB; digest, seeds and raw outputs logged. <strong>Tasks:</strong> the 516 Python tasks from the paper's repository that EvalPlus covers (161 HumanEval, 355 MBPP), with the paper's prompts. <strong>Score:</strong> EvalPlus HumanEval+ / MBPP+ [2], in a no-network sandbox. <strong>Splits:</strong> a fixed hash of the task name orders the tasks; the Dec 8&ndash;9 pilots used the first 173 (dev; 158 scorable); the other 358 scorable tasks are held out and scored once, after the Dec 9 freeze.<br>
 <strong>Terms.</strong> <em>Reflexion loop:</em> the model writes code and 6 tests; on a failure it writes a reflection and a new version (up to 4 retries, 8 calls). <em>Alarm:</em> the first answer fails one of its own tests. <em>Broken / fixed:</em> a first answer that passes EvalPlus is replaced by one that fails, or the reverse. <em>Blind resampling</em> [5]: 4 fresh solutions that never see the first answer, its tests or any feedback; take the first that passes all self-tests, else keep the first answer.</p>
 
 <h2>RESEARCH QUESTIONS</h2>
 <p class="rq"><strong>RP1.</strong> Does Reflexion's gain over a single answer hold for a small local model? First answer vs. the paper's loop, all 516 tasks, paired.</p>
-<p class="rq"><strong>RP2.</strong> What does the loop change after an alarm? Counts of broken, fixed and unchanged answers, and of wrong first answers that pass all their own tests (no alarm-triggered method can reach these). <span class="sofar">Earlier (Qwen2.5-Coder-7B): reflection broke correct code 33% of the time vs. 12% with raw test output; on 60 alarm tasks the loop lowered EvalPlus from 88% to 72%.</span></p>
-<p class="rq"><strong>E1.</strong> After an alarm, is KoS no worse than keeping the first answer (margin 2 points), and does it beat it? Secondary: KoS vs. blind resampling and vs. the largest group on the same programs.</p>
-<p class="rq"><strong>E2.</strong> Which part does the work? Threshold (2, 3 or 4 of 4) and veto on/off (off = largest group), on the same programs, no extra calls.</p>
-<h3>KoS method (only after an alarm; 5 calls vs. up to 8 for Reflexion)</h3>
-<p>(1) Draw the 4 blind fresh solutions. (2) One call writes 8 test <em>inputs</em> with no expected values; add the inputs of the failing self-tests. (3) Run all 5 programs on them; drop inputs where most programs crash; a crash never counts as agreement; programs with identical outputs on every remaining input form a group (exact rules in the Dec 9 freeze entry). (4) <em>Veto:</em> keep the first answer unless it is alone and exactly one group of at least 2 fresh solutions exists; then switch to that group's first-drawn member. A <em>blocked fix</em> is a kept wrong first answer when some fresh solution passes EvalPlus.<br>
-<strong>Rejected:</strong> editing the failed code (small models copy it [5]); trusting model-written expected values [6]; asking the model if a test is wrong (near chance in Nov).</p>
+<p class="rq"><strong>RP2.</strong> What does the loop change after an alarm? Counts of broken, fixed and unchanged answers, and of wrong first answers that pass all their own tests (no alarm-triggered method can reach these). <span class="sofar">Earlier (Qwen2.5-Coder-7B): reflection broke correct code 33% of the time vs. 12% with raw test output.</span></p>
+<p class="rq"><strong>E1.</strong> After an alarm, is KoS no worse than keeping the first answer (margin 2 points), and does it beat it? Secondary: KoS vs. blind resampling and vs. agreement without the check, on the same programs.</p>
+<p class="rq"><strong>E2.</strong> Which part does the work? Same programs, rules toggled: drop programs that do not compile; fuzzed inputs on/off; check by output prediction, by choosing the intended reading, or no check.</p>
+<h3>KoS method (only after an alarm; 5 calls, plus up to 6 when a switch is proposed; Reflexion uses up to 8)</h3>
+<p>(1) Draw 4 blind fresh solutions; drop any program that does not compile (cut off at the token limit). (2) One call writes 8 test <em>inputs</em> (no expected values); add the failing self-tests' inputs and 150 type-aware mutations of them (no model call). (3) <em>Propose:</em> score each program by how often its outputs agree with each other program's, over all inputs (crashes never agree); the top fresh program is proposed if it outscores the first answer, or if the first answer does not compile. (4) <em>Check:</em> on the 2 shortest inputs where the first answer and the proposal differ, the model reads only the task and predicts the return value 3 times; switch only if the majority matches the proposal on both.<br>
+<strong>Rejected on dev:</strong> agreement alone (breaks correct answers on new tasks); more resamples (8 vs 4 raised the share of wrong answers with a correct fresh solution from 11/31 to 12/31); multiple-choice and brute-force reference checks (each broke a correct answer); code likelihood (signal, no net gain); model-written expected values [6]; editing failed code [5].</p>
 
 <h2>EXPERIMENTS</h2>
 <table>
 <tr><th style="width:11%">Questions</th><th style="width:30%">Data</th><th>Method and score</th></tr>
 <tr><td>RP1, RP2</td><td>All 516 tasks</td><td>Exact McNemar test and bootstrap 95% CI on EvalPlus; counts</td></tr>
-<tr><td>E1, E2</td><td>Held-out alarm tasks (about 265 of 444); all arms share first answer, tests, fresh solutions, inputs</td><td>Primary: KoS vs. keep-first, non-inferiority at 2 points (one-sided 95% CI), then superiority (exact McNemar). Secondary, Holm-corrected: vs. blind resampling, vs. largest group. Broken counts vs. Reflexion reported, not tested. E2 is descriptive</td></tr>
+<tr><td>E1, E2</td><td>Held-out alarm tasks (about 195 of 358); all arms share first answer, tests, fresh solutions, inputs</td><td>Primary: KoS vs. keep-first, non-inferiority at 2 points (one-sided 95% CI), then superiority (exact McNemar). Secondary, Holm-corrected: vs. blind resampling, vs. agreement without the check. Broken counts vs. Reflexion reported. E2 descriptive</td></tr>
 </table>
-<p><strong>Cost:</strong> about 4,100 calls, about 15 hours at the pilot's measured 13 s per call; first answers and the loop do not depend on KoS, so they start Dec 9. <strong>Fallback</strong> if not done by Dec 11 noon: KoS and its controls on the first held-out alarm tasks in hash order, RP1 in full. <strong>Go/no-go (from the pilot):</strong> go, with the narrower claim: KoS is tested as a safe gate (no broken answers) whose gain is limited by how well agreement finds correct fresh solutions; the threshold is frozen at 2 of 4, the best on dev.</p>
-<h3>Pilot evidence (Dec 8, dev tasks only)</h3>
+<p><strong>Cost:</strong> about 4,200 calls, 15 to 25 hours at the 13 to 20 s per call measured on dev; first answers and the loop do not depend on KoS, so they start Dec 9. <strong>Fallback</strong> if not done by Dec 11 noon: KoS and its controls on the first held-out alarm tasks in hash order, RP1 in full. <strong>Go/no-go (from dev):</strong> go. KoS is frozen as written above; every rule was chosen on the 158 dev tasks.</p>
+<h3>Pilot evidence (Dec 8&ndash;9, dev alarm tasks only)</h3>
 <table class="num">
-<tr><th>40 alarm tasks (24 first answers correct, 16 wrong)</th><th>Pass</th><th>Broken</th><th>Fixed</th></tr>
-<tr><td>Keep first answer (0 calls)</td><td>24/40</td><td>0</td><td>0</td></tr>
-<tr><td>Reflexion loop (up to 8 calls)</td><td>21/40</td><td>7</td><td>4</td></tr>
-<tr><td>Blind resampling (4 calls)</td><td>24/40</td><td>0</td><td>0</td></tr>
-<tr><td>Largest group, no veto (5 calls)</td><td>25/40</td><td>0</td><td>1</td></tr>
-<tr><td>KoS, 2 of 4 agree / 3 of 4 agree (5 calls)</td><td>25/40 / 24/40</td><td>0 / 0</td><td>1 / 0</td></tr>
+<tr><th>Arm (EvalPlus pass)</th><th>First 40</th><th>Next 42 (not used to design)</th><th>Broken</th><th>Fixed</th></tr>
+<tr><td>Keep first answer (0 calls)</td><td>24</td><td>25</td><td>0</td><td>0</td></tr>
+<tr><td>Reflexion loop (up to 8 calls)</td><td>21</td><td>&ndash;</td><td>7</td><td>4</td></tr>
+<tr><td>Dec 8 KoS: exact groups, 2 of 4 agree (5 calls)</td><td>25</td><td>&ndash;</td><td>0</td><td>1</td></tr>
+<tr><td>Agreement without the check (5 calls)</td><td>28</td><td>27</td><td>1</td><td>7</td></tr>
+<tr><td><strong>KoS: propose, then check by output prediction</strong> (5 + up to 6 calls)</td><td>26</td><td>27</td><td>0</td><td>4</td></tr>
 </table>
-<p>First answers pass on 48 of 72 dev tasks; 43 raise an alarm. Reflexion broke 7 of 24 correct answers (29%); KoS broke none. But in 7 of the 16 wrong answers a correct fresh solution existed and no rule picked it: the model's own inputs rarely separate right from wrong programs, and one extra call asking for inputs where two programs differ changed no decision. Footprint (AUROC 0.50) is dropped. Exploratory.</p>
+<p>Over 82 dev alarm tasks KoS lifts keep-first from 49 to 53, breaks nothing, and blocked all 3 harmful switches; 2 of its 4 fixes are first answers that do not compile. The ceiling is low: only 11 of 31 wrong first answers had any correct fresh solution; the rest share one misreading, which same-model checks cannot catch [7].</p>
 
 <h2>RISKS AND MITIGATIONS</h2>
 <table>
 <tr><th style="width:31%">What may go wrong</th><th>Mitigation</th></tr>
-<tr><td>No gain over keep-first (pilot: +1 of 40)</td><td>Primary test is non-inferiority; we report the minimum detectable effect and the blocked fixes as the measured limit of agreement-based selection</td></tr>
-<tr><td>Fresh solutions share the first answer's misreading</td><td>Count and audit blocked fixes (invalid input, wrong expected value, misread task, format)</td></tr>
-<tr><td>Overlap with prior work [3&ndash;5]</td><td>We claim only a keep-first veto tested against same-pool controls</td></tr>
+<tr><td>Small gain (dev: +4 of 82)</td><td>Primary test is non-inferiority; we report the minimum detectable effect and the blocked fixes, split by cause (shared misreading, check abstained)</td></tr>
+<tr><td>Overlap with prior work [3&ndash;5]</td><td>Agreement selection [3,4,8] and blind resampling [5] exist; we claim the propose-then-check gate and its no-break result on a 9B model</td></tr>
 </table>
 
 <h2>TEAM AND SCHEDULE</h2>
 <p><strong>Vedant:</strong> runs, integration. <strong>Adit:</strong> KoS harness on <code>lab/</code>. <strong>Amal:</strong> splits, audit of broken and blocked cases. <strong>Reeshab:</strong> stats, related work.
 <strong>Dec 8</strong> pilot &middot; <strong>Dec 9</strong> freeze &middot; <strong>Dec 9&ndash;11</strong> runs &middot; <strong>Dec 12&ndash;13</strong> analysis &middot; <strong>Dec 14</strong> report &middot; <strong>Dec 15</strong> due</p>
-<p class="refs">[1] arXiv:2303.11366. [2] github.com/evalplus/evalplus. [3] CodeT, arXiv:2207.10397. [4] MBR-exec, arXiv:2204.11454. [5] Verma, Try Again, Don't Look Back, arXiv:2607.26117. [6] Chen et al., Revisit Self-Debugging with Self-Generated Tests, arXiv:2501.12793.</p>
+<p class="refs">[1] arXiv:2303.11366. [2] github.com/evalplus/evalplus. [3] CodeT, 2207.10397. [4] MBR-exec, 2204.11454. [5] Verma, 2607.26117. [6] Chen et al., 2501.12793. [7] Verification Trap, 2610.05170. [8] Semantic Voting, 2605.08680.</p>
 </body>
 </html>
