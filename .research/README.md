@@ -44,5 +44,7 @@ Working notes from Vedant's design exploration. These are pilot findings on the 
 | `scraped_ideas.md`, `selection_methods.md`, `codex_selection_ideas.md`, `gemini_deep_research_selection.md` | Idea sources for choosing between candidate programs |
 | `literature.md`, `repos.md`, `method_brief.md`, `*_hypotheses.md`, `review_*.md`, `gemini_deep_research.md` | Dec 8 background research and reviews |
 | `egm/` | Structured review reports of the Dec 8 plan |
+| `pilot_code/` | The pilot experiment code (`README.md` maps each file to a result) |
+| `pilot_code/KNOWN_ISSUES.md` | What the pilot experiments were doing wrong, and what was fixed |
 
-The pilot code and raw pilot data live in a local scratchpad and are not committed.
+Raw pilot data (model outputs, caches, logs) stays in a local scratchpad and is not committed.
