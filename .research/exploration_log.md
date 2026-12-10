@@ -63,6 +63,32 @@ Dev (82 alarm tasks): keep 49 -> 53, 0 broken, 4 fixed. Agreement without check:
 Splits now: dev = first 173 hash-ordered tasks (158 scorable); held-out = 358 scorable (~195 alarms expected).
 Plan HTML/PDF updated, NOT committed (waiting for Vedant).
 
+## Dec 9 afternoon: what fixed what, hybrid test, diagnosis
+
+- **What fixed what on the first 40:**
+  - Reflexion fixed intersection, find_length, is_woodall and jacobsthal_num.
+  - KoS v2 fixed sort_array and get_total_number_of_sequences. In both, the first answer did not compile.
+  - The two sets do not overlap. KoS v2 kept all 7 correct answers that Reflexion broke.
+- **What happened on the next 42:**
+  - The KoS v2 check fixed closest_integer and replace_list.
+  - It blocked 3 harmful switches: starts_one_ends, extract_even and min_k.
+  - It wrongly blocked get_closest_vowel and remove_length.
+- **Hybrid test** (rule fixed before looking at the next 42): KoS v2, and if it keeps c0, Reflexion's code goes through the same check.
+
+  | Split | Keep | Reflexion | KoS v2 | Reflexion + check | Hybrid |
+  |---|---|---|---|---|---|
+  | Next 42 (test) | 25 | 22 (broke 7) | 27 | 26 (broke 1) | 27 (broke 1, fixed 3) |
+  | First 40 (post hoc) | 24 | 21 (broke 7) | 26 | 27 | 29 (broke 0, fixed 5) |
+
+  - The check stopped 6 of Reflexion's 7 breaks on the next 42.
+  - It let one through, text_lowercase_underscore, where the model shared the misreading 3 out of 3 times.
+  - Tuple_to_int was gained. Sum was missed because the programs never disagreed on the inputs tried; triangle_area was missed because of a split vote.
+- **Diagnosis:** see `research_notes/Breaking small model generation bottleneck/local_diagnosis.md`. In short:
+  - The good switches were blocked by cut-off replies, odd fuzzed inputs, and comparing values as text (`0` vs `0.0`).
+  - Of the 22 tasks with no correct sample: 6 misreadings, 11 rules the task never states, 5 knowledge gaps.
+  - The probe got 7 of 11 right.
+- **Cost:** with the cap raised to 4000, replies take 2-4 minutes each.
+
 ## Dec 10 pre-registration (written before any result of these runs)
 
 Vedant's decisions (Dec 9 evening): cut-off fix option (b); run the top 3 experiments; no benchmark-convention tricks (paper submission), so the "convention mutants + fixed prior" idea is dropped and replaced by answer-key selection (Finding C).

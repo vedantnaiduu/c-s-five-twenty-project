@@ -42,15 +42,25 @@ Readings:
 - 3 of the 4 HumanEval NONE tasks fail the docstring's own examples, which are free ground truth. MBPP prompts here carry no examples.
 - In the 11 COVER tasks, c0 often fails a small share (closest_integer 7.5%, remove_length 7.1%, is_Sum_Of_Powers_Of_Two 19%).
 
-## 3. Probe: does the model understand more than it writes? (RUNNING; preliminary)
+## 3. Probe: does the model understand more than it writes? (stopped at 11 of 33 tasks; preliminary)
 
-For each wrong first answer, we take a hidden test it fails (median length), give the model only the task text and the input, and ask for the output 3 times (cap 4000). If the model's majority answer is right while every program it wrote is wrong, the knowledge is there but the code-writing channel loses it.
+For each wrong first answer, we took a hidden test it fails (median length), gave the model only the task text and the input, and asked for the output 3 times (cap 4000). The probe was stopped at 11 of 33 tasks to free the GPU for the Dec 10 experiments, which measure the same effect at full scale.
 
-First rows:
-- get_closest_vowel (COVER): 2/3 right, 1 cut off.
-- intersection (NONE; all 5 programs wrong): 2/3 right ('YES'), 1/3 matched c0.
+| Task | Any correct fresh sample? | Right answers (of 3) | Same as wrong code | Cut off |
+|---|---|---|---|---|
+| get_closest_vowel | yes | 2 | 0 | 1 |
+| intersection | no | 2 | 1 | 0 |
+| generate_integers | no | 0 | n/a (c0 timed out) | 3 |
+| next_smallest | no | 3 | 0 | 0 |
+| closest_integer | yes | 3 | 0 | 0 |
+| check_integer | no | 0 | 3 | 0 |
+| tuple_to_int | no | 3 | 0 | 0 |
+| search | no | 0 | 0 | 0 |
+| find_length | no | 1 | 0 | 1 |
+| sum | yes | 3 | 0 | 0 |
+| is_Sum_Of_Powers_Of_Two | yes | 3 | 0 | 0 |
 
-If this holds across the NONE tasks, the bottleneck is a writing channel collapse, not missing understanding, and the fix is to route understanding through concrete input-output questions into generation and selection.
+The majority answer was right on 7 of 11. This includes next_smallest and tuple_to_int, where all 5 programs the model wrote were wrong. The misses are check_integer and search (rules the task never states; category E), generate_integers (every reply looped to the cap) and find_length (an empty-input corner). That fits the category split: understanding helps with misreadings, not with unstated rules.
 
 ## 4. Earlier pilot facts (for context)
 - Ceiling: 11 of 31-33 wrong first answers have any correct sample at k=4; 12 at k=8.

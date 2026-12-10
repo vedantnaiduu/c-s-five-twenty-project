@@ -20,7 +20,12 @@ Working notes from Vedant's design exploration. These are pilot findings on the 
     - questions used odd fuzzed inputs;
     - values were compared as text, so `0` did not match `0.0`.
   - Of the 22 tasks where no fresh sample was right, only 6 are real misreadings. 11 are rules the task never states, and 5 need knowledge the model lacks.
-  - A first probe suggests the model predicts concrete outputs better than its code computes them.
+  - A probe of 11 tasks asked the model what a failing input should return, with no code shown. Its majority answer was right on 7 of 11, including 2 tasks where every program it wrote was wrong.
+  - Raising the token limit makes replies 2-4 minutes each (the model rambles), so the held-out run will cost 3-5x more time than the plan's estimate unless prompts ask for short answers.
+- Dec 9 hybrid test (Keep-or-Switch, else Reflexion's rewrite through the same check):
+  - On the 42 dev tasks not used to design it, it tied Keep-or-Switch at 27, with 1 fix gained and 1 correct answer broken.
+  - On the first 40 it scored 29, against 26 for Keep-or-Switch. That split inspired the idea, so the 29 is not evidence.
+  - On the first 40, Reflexion's 4 fixes and Keep-or-Switch's 2 fixes are different tasks.
 - Dec 10 experiments are running, pre-registered in `exploration_log.md` under "Dec 10 pre-registration":
   - cut-off-free rerun;
   - the fixed check;
