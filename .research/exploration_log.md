@@ -104,3 +104,27 @@ Success criteria, judged on the REST split (tasks outside the original first-40 
 - e2: at least 1 fix over e1 and 0 broken.
 - e3: at least 2 fixes over e2 and 0 broken.
 The first-40 set is reported but not used to judge. Nothing will be tuned after seeing the REST results; any change after that is a new design for the held-out run only.
+
+## Dec 10 results (judged against the pre-registration above)
+
+Source: scratchpad `pilot3k/exp3_final.jsonl`. Every Reflexion answer was rerun with the 4000-token limit; no row uses old Reflexion output. 84 alarm tasks: FIRST-40 set n=39 (dev, used for design), REST n=45 (judging split).
+
+| Arm | REST pass | REST broke | REST fixed | FIRST-40 pass | ALL pass (broke / fixed) |
+|---|---|---|---|---|---|
+| keep | 25 | 0 | 0 | 26 | 51 (0 / 0) |
+| refl (rerun, no cut-offs) | 24 | 8 | 7 | 21 | 45 (18 / 12) |
+| kos (Dec 9 rule) | 30 | 0 | 5 | 27 | 57 (0 / 6) |
+| e1 (fixed check) | 28 | 0 | 3 | 27 | 55 (0 / 4) |
+| e2 (e1 + example gate) | 29 | 0 | 4 | 27 | 56 (0 / 5) |
+| e3 (answer key) | 30 | 1 | 6 | 27 | 57 (2 / 8) |
+
+Verdicts:
+- **e1: FAILED** (needed +1 net over kos, got -2). It lost rounded_avg and replace_list: on one of the two questions the new short prompt did not reach a 2-of-3 majority even after redraws (`votes ['prop', None]`), so the switch was refused. Its intended gains did not appear: get_closest_vowel is now also switched by kos once cut-offs are gone; remove_length still has no in-spec disagreement input.
+- **e2: PASSED its own bar** (+1 fix over e1, 0 broken). The example gate recovered rounded_avg ("c0 fails 3 examples; r0 passes all"). It still trails kos by 1.
+- **e3: FAILED** (needed +2 over e2 with 0 broken; got +2 fixes but 1 broken). It is the only arm that fixed tasks where the fresh samples were all wrong (tuple_to_int, and on FIRST-40 intersection and jacobsthal_num), all by picking Reflexion's code or a minority sample. It broke text_lowercase_underscore (REST) and sort_array (FIRST-40): in both the answer key, built by the same model, shared the misreading and outvoted c0.
+
+Other findings:
+- The cut-off fix alone helped the baseline: Reflexion went from 43/82 (14 broken) to 45/84 (18 broken, 12 fixed). It still scores below keeping the first answer.
+- Even without cut-offs, Reflexion's fixes are mostly different tasks from kos's fixes. Answer-key selection (e3) is how those fixes get reached, but its same-model key costs a broken answer at about the same rate.
+- Two replies were still cut off after 3 tries (one fresh sample on sort_array, Reflexion on remove_length). Neither changed any arm's outcome.
+- Per the pre-registration, nothing is tuned on these results. Kos (Dec 9 rule, no cut-offs) remains the method for the held-out run unless the team decides otherwise.

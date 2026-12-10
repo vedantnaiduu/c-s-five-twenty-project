@@ -26,13 +26,12 @@ Working notes from Vedant's design exploration. These are pilot findings on the 
   - On the 42 dev tasks not used to design it, it tied Keep-or-Switch at 27, with 1 fix gained and 1 correct answer broken.
   - On the first 40 it scored 29, against 26 for Keep-or-Switch. That split inspired the idea, so the 29 is not evidence.
   - On the first 40, Reflexion's 4 fixes and Keep-or-Switch's 2 fixes are different tasks.
-- Dec 10 experiments are running, pre-registered in `exploration_log.md` under "Dec 10 pre-registration":
-  - cut-off-free rerun;
-  - the fixed check;
-  - a docstring-example gate;
-  - answer-key selection.
-
-  Benchmark-convention tricks were ruled out because we want to submit this as a paper.
+- Dec 10 experiments (pre-registered; full table and verdicts in `exploration_log.md`, "Dec 10 results"). On the 45 tasks used to judge:
+  - keep 25, Reflexion 24 (8 broken), Keep-or-Switch 30 (0 broken).
+  - e1, the "fixed" check, scored 28. It **failed**: its short prompt sometimes reached no majority, which blocked 2 good switches.
+  - e2, which adds a check against the docstring examples, scored 29. It **passed** its own bar (+1 over e1), but is still below Keep-or-Switch.
+  - e3, answer-key selection, scored 30 with 1 broken. It **failed** (needed 0 broken). It is the only method that fixed tasks where every fresh sample was wrong, but a same-model answer key also outvoted a correct first answer.
+  - Conclusion: Keep-or-Switch (Dec 9 rule) with the cut-off fix stays the method. Nothing was tuned on these results.
 
 ## Files
 

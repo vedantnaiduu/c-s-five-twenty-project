@@ -39,6 +39,14 @@ These are problems we found in our own pilot code and design. Each entry says ho
 - **What was actually true:** of 22 such tasks, only 6 are misreadings. 11 are rules the task never states, where the hidden test expects the reference solution's choice. 5 need knowledge the model lacks (`analysis/taxonomy.py`, `analysis/failfrac.py`).
 - **Consequence:** methods that only diversify the reading cannot help the 11 unstated-rule tasks. We decided not to target those with benchmark-specific conventions, because that would be fitting the benchmark.
 
+### 9. The e1 "fixed" check lost switches (found Dec 10)
+- **What happened:** e1 used a shorter question prompt and redrew missing answers, requiring 2 matching valid answers out of up to 6 draws. On rounded_avg and replace_list, one question never reached that majority (`votes ['prop', None]`), so e1 refused switches that the Dec 9 rule made.
+- **Effect:** e1 scored 2 below kos on the judging split and failed its pre-registered bar. Tolerant number comparison and in-spec inputs gained nothing that the cut-off fix had not already gained.
+
+### 10. Answer-key selection trusts a shared misreading (found Dec 10)
+- **What happened:** e3 builds expected outputs from the same model. On text_lowercase_underscore and sort_array the key agreed with a wrong candidate and outvoted a correct first answer.
+- **Effect:** 2 broken answers across 84 tasks, 1 on the judging split. This is issue 4 again, in a new form.
+
 ## Problems with how we evaluated
 
 ### 6. Too many designs tried on the same 40 tasks
