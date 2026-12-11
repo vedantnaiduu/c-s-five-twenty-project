@@ -212,7 +212,15 @@ def parse_test(test, fn):
             try:
                 return ast.unparse(a), ast.literal_eval(ast.unparse(b))
             except Exception:
-                return None
+                pass
+            # Constant arithmetic such as `0 * 3` or `-(2 ** 3)`: no names, calls or attributes.
+            if all(isinstance(x, (ast.Constant, ast.BinOp, ast.UnaryOp, ast.operator, ast.unaryop, ast.List, ast.Tuple,
+                                  ast.Load)) for x in ast.walk(b)):
+                try:
+                    return ast.unparse(a), eval(compile(ast.Expression(b), '<test>', 'eval'), {'__builtins__': {}})
+                except Exception:
+                    return None
+            return None
     return None
 
 
