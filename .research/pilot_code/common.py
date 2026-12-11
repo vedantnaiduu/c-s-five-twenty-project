@@ -7,7 +7,9 @@ from lab.model import ModelError
 MODEL = 'qwen3.5:9b'
 import os
 CAP = int(os.environ.get('CAP', 4000))
-PILOT = '/private/tmp/claude-501/s/154716225595/scratchpad/pilot3k'
+# Raw pilot data lives outside git (see .git/info/exclude). Override with the PILOT environment variable.
+PILOT = os.environ.get('PILOT', REPO + '/.pilot_data/kos4')
+os.makedirs(PILOT, exist_ok=True)
 
 class Qwen35:
     def __init__(self, model=MODEL):

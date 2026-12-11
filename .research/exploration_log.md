@@ -128,3 +128,24 @@ Other findings:
 - Even without cut-offs, Reflexion's fixes are mostly different tasks from kos's fixes. Answer-key selection (e3) is how those fixes get reached, but its same-model key costs a broken answer at about the same rate.
 - Two replies were still cut off after 3 tries (one fresh sample on sort_array, Reflexion on remove_length). Neither changed any arm's outcome.
 - Per the pre-registration, nothing is tuned on these results. Kos (Dec 9 rule, no cut-offs) remains the method for the held-out run unless the team decides otherwise.
+
+## Dec 11 pre-registration: evidence from outside the model (written before any run of these arms)
+
+**Why.** KoS decides with evidence that all comes from one model reading one prompt: the self-tests that raise the alarm, the fresh samples, and the output predictions. A shared misreading passes every check (see `reports/Judging code correctness without an oracle.md`). Vedant approved building four changes on Dec 11.
+
+**Changes** (code: `pilot_code/gen4.py`, `pilot_code/exp4.py`):
+1. **Alarm verification.** For each failing self-test `assert f(x) == y` (at most 3), the model re-derives `f(x)` from the task text alone, 3 times, with the Dec 9 step-by-step question. A test is *confirmed* if all 3 answers equal `y`, and *refuted* if at least 2 equal what the first answer returns. If every failing test is refuted, the alarm is dismissed and the first answer is kept. If a test is confirmed and none is refuted, switch to the most agreed-with candidate that passes the confirmed tests.
+2. **Docstring examples.** Run every program on the examples printed in the task (HumanEval only).
+3. **Facts from running the code.** The return type is checked against the declared signature on in-spec inputs, coarsely (int, float and bool count as one kind, so a violation is a value that cannot equal a conforming one), and it counts only if at least half of the outputs violate. A program is "dead" if every in-spec call raises.
+   Rule for 2 and 3: with such evidence against the first answer and a candidate with none, switch to the most agreed-with clean candidate. With such evidence against the chosen candidate but not the first answer, keep.
+4. **Note-based candidates.** The 4 fresh solutions are each written from a different short note on the task (restatement, numbered rules, likely misreadings, two examples worked by hand) plus the original prompt, instead of 4 samples of the same prompt. The notes never see the first answer or the tests.
+
+**Arms.** keep; refl; kos (Dec 9 rule, primary, unchanged); m = kos + changes 2 and 3; a = kos + change 1; p = kos over note-based candidates; **ma = m, then a, then kos (primary new arm)**; map = ma over note-based candidates (descriptive). Tolerant value comparison (int vs float) is used only inside change 1; the kos gate is unchanged.
+
+**Judging.** All 84 dev alarm tasks have been looked at, so dev runs of these arms are for debugging and are labelled exploratory. The arms are judged once, on alarm tasks no one has seen. Which tasks those are (a slice of the held-out set, or secondary arms in the held-out run) is the team's decision and is not made here. Bars, each against kos on the same tasks:
+- ma: at least 2 more correct than kos, and 0 correct first answers broken.
+- m: at least 1 more correct than kos, 0 broken.
+- a: at least 1 more correct than kos, 0 broken; and at least 80% of dismissed alarms have a correct first answer.
+- p: at least as many correct as kos, 0 broken, and more wrong first answers with a correct candidate than the same-prompt samples give.
+
+After the dev debugging run, code errors may be fixed. Any change to a rule above is written here, with its reason, before the judging run.
