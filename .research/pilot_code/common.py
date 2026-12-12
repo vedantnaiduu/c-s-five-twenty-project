@@ -6,6 +6,8 @@ from lab import agents, data
 from lab.model import ModelError
 MODEL = 'qwen3.5:9b'
 import os
+# Where the model server is. Default: Ollama on this machine. Set OLLAMA_URL to use a tunnel to a rented GPU.
+OLLAMA_URL = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
 CAP = int(os.environ.get('CAP', 4000))
 # Optional reply budget for quiz prompts (those that ask for an "ANSWER:" line). 0 = off (the frozen behaviour).
 # When set, a quiz reply that reaches BUDGET tokens without finishing is stopped and the model is asked once for its
@@ -56,7 +58,7 @@ class Qwen35:
             "options": {"temperature": temperature, "seed": seed, "num_predict": max_tokens, "num_ctx": 16384}}).encode()
         for attempt in range(3):
             try:
-                req = urllib.request.Request("http://localhost:11434/api/chat", body, {"Content-Type": "application/json"})
+                req = urllib.request.Request(OLLAMA_URL + "/api/chat", body, {"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=600) as r:
                     d = json.load(r)
                 with self.lock:

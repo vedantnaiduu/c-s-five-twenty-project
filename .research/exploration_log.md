@@ -225,3 +225,25 @@ Change A is not adopted: no budget meets the 90% same-answer mark. A stopped rep
 
 `FAST=1` (exp4.py): stop a 3-vote quiz once its outcome is fixed, and skip the second differing input when the first does not back the challenger. `READER=1`: change B above. `LASTCHANCE=1` (common.py): the cap-only fallback above. With every switch off, re-running the 33 dev alarm tasks from cache reproduces every choice and alarm verdict (0 differences). With `FAST=1`: 239 quiz calls in place of 348 (31% fewer), 0 differences in any arm's choice or any alarm verdict. FAST records fewer votes, so quiz-accuracy statistics need a run without it.
 
+## Dec 12 pre-registration: the held-out run (written and pushed before any held-out task is touched)
+
+**Authorization.** Vedant asked for this run on Dec 12 ("option 1 ... go ahead"). The repo rule asks for the team's approval before submitting; this entry does not record a team vote, and Vedant is to confirm it with Adit, Amal and Reeshab. No entry is made in `design/amendments.md` from this branch; that file belongs to the frozen qwen2.5-coder pipeline.
+
+**Tasks.** Hash order `sha256('pilot-dev:' + name)`, positions 173 to 557 (385 tasks; 359 with an EvalPlus record: 109 HumanEval, 250 MBPP). None has been run or read. One pass; a crash resumes from the saved tasks, and no finished task is re-run.
+
+**Model and machine.** `qwen3.5:9b` as served to Linux by Ollama 0.40.21: build `qwen3.5:9b-q4_K_M`, GGUF, digest `56671c2ab938`, no thinking, num_ctx 16384, on one RTX 4090 (Runpod, EU-CZ-1), with parallel request slots. All design and dev runs used the Apple build of the same tag (`9b-nvfp4`, digest `d63f830f28d5`), which cannot run on this machine ("requires MLX support"). So design and evaluation use two quantizations of one model; every reported held-out number comes from the GGUF build alone. A 20-task dev trial on the GGUF build was run first to check the code path and timing; it is not used to change any rule.
+
+**Code.** `pilot_code/gen4.py` then `pilot_code/exp4.py` at the commit that adds this entry. Switches: `READER=1` (Dec 12 change B, passed), `LASTCHANCE=1` (Dec 12 cap-only fallback, adopted by Vedant although its same-answer mark could not be evaluated), `FAST` off, `BUDGET` off. Reflexion is generated for every alarm task.
+
+**Arms.** keep; refl; **kos = Dec 9 rule with the two switches above (primary)**; secondary: m, a, ma, p, map as defined on Dec 11. The wider challenger pool and the forced-choice question discussed on Dec 12 are not built and are not part of this run.
+
+**Primary questions, judged on held-out alarm tasks (first answer fails a self-test), EvalPlus as the score.**
+- P1. kos is correct on more tasks than refl; exact two-sided McNemar test on the paired outcomes, p < 0.05.
+- P2. kos turns a correct first answer into a wrong final answer on at most 2% of the alarm tasks whose first answer is correct, and on fewer of them than refl.
+- P3. kos is correct on at least as many tasks as keep (fixed >= broken).
+Each is reported as met or not met, with the counts. The whole-benchmark pass rate of every arm (alarm and non-alarm tasks together) is reported as a description, not a test.
+
+**Secondary bars** (unchanged from Dec 11, each against kos on the same tasks): ma at least 2 more correct and 0 broken; m at least 1 more, 0 broken; a at least 1 more, 0 broken, and at least 80% of dismissed alarms with a correct first answer; p at least as many correct as kos, 0 broken, and more wrong first answers with a correct candidate than same-prompt sampling.
+
+**Not allowed after the run starts.** Changing a rule, a switch, a prompt or the task set; dropping tasks; re-running a finished task. Anything found afterwards is reported as exploratory.
+
