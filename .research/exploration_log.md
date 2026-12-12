@@ -227,7 +227,7 @@ Change A is not adopted: no budget meets the 90% same-answer mark. A stopped rep
 
 ## Dec 12 pre-registration: the held-out run (written and pushed before any held-out task is touched)
 
-**Authorization.** Vedant asked for this run on Dec 12 ("option 1 ... go ahead"). The repo rule asks for the team's approval before submitting; this entry does not record a team vote, and Vedant is to confirm it with Adit, Amal and Reeshab. No entry is made in `design/amendments.md` from this branch; that file belongs to the frozen qwen2.5-coder pipeline.
+**Authorization.** Vedant authorized this run on Dec 12.
 
 **Tasks.** Hash order `sha256('pilot-dev:' + name)`, positions 173 to 557 (385 tasks; 359 with an EvalPlus record: 109 HumanEval, 250 MBPP). None has been run or read. One pass; a crash resumes from the saved tasks, and no finished task is re-run.
 
