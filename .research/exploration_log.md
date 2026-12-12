@@ -192,3 +192,32 @@ Every arm made the same choice as kos on every task (the note-based arms picked 
 
 Too few tasks to judge any bar; this run only shows the code works and where the evidence comes from.
 
+## Dec 12 result: 33-task dev run of the Dec 11 arms (exploratory), and the budget check against its pass marks
+
+**Arms on 33 dev alarm tasks** (first 81 dev tasks; first answer correct on 16). Exploratory: dev tasks were already seen.
+
+| Arm | Correct (of 33) | broke | fixed |
+|---|---|---|---|
+| keep | 16 | 0 | 0 |
+| kos | 18 | 0 | 2 |
+| m | 18 | 0 | 2 |
+| a | 19 | 0 | 3 |
+| ma | 19 | 0 | 3 |
+| p | 20 | 0 | 4 |
+| map | 20 | 0 | 4 |
+
+Alarm verdicts (first answer correct / wrong): dismissed 11 / 2, confirmed 1 / 6, unclear 4 / 9. Hard evidence against the first answer on 5 tasks (1 correct, 4 wrong). Wrong first answers with a correct candidate: same-prompt 6 of 17, note-based 10 of 17.
+
+**Budget check** (`pilot_code/budget_check.py`, 324 cached full-length quiz replies, 5 cut at the cap; cut made at 3.1 characters per token).
+
+| Budget | Stopped replies (tasks) | Same answer as full-length | Correct quiz answers, full / budgeted | kos correct (full 18) | broke | Verdict |
+|---|---|---|---|---|---|---|
+| 1,500 | 57 (12) | 27 of 38 (71%) | 235 / 233 | 18 | 0 | FAIL (marks 1 and 2) |
+| 2,000 | 42 (9) | 21 of 26 (81%) | 235 / 235 | 19 | 0 | FAIL (mark 1) |
+| 2,500 | 37 (9) | 17 of 21 (81%) | 235 / 236 | 19 | 0 | fails mark 1; also under the 40-reply minimum |
+| cap only (fallback) | 5 (3) | no comparable replies | 235 / 237 | 19 | 0 | mark 1 cannot be evaluated; marks 2 and 3 met |
+
+Change A is not adopted: no budget meets the 90% same-answer mark. A stopped reply gives a different answer from the unhurried one in about 1 case in 5, although the number of correct answers does not fall. The fallback's mark 1 is undefined (a reply cut at the cap has no full-length answer to compare with), so it is not adopted on this check either; it is left as a decision, not claimed as a pass.
+
+**Change B (unquoted text answers): PASS.** 0 replies readable today read differently; 10 answers recovered, 9 correct; no arm broke a correct first answer; no kos choice changed.
+
