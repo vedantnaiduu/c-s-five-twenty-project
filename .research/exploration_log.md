@@ -221,3 +221,7 @@ Change A is not adopted: no budget meets the 90% same-answer mark. A stopped rep
 
 **Change B (unquoted text answers): PASS.** 0 replies readable today read differently; 10 answers recovered, 9 correct; no arm broke a correct first answer; no kos choice changed.
 
+## Dec 12: opt-in speed switches (all off by default)
+
+`FAST=1` (exp4.py): stop a 3-vote quiz once its outcome is fixed, and skip the second differing input when the first does not back the challenger. `READER=1`: change B above. `LASTCHANCE=1` (common.py): the cap-only fallback above. With every switch off, re-running the 33 dev alarm tasks from cache reproduces every choice and alarm verdict (0 differences). With `FAST=1`: 239 quiz calls in place of 348 (31% fewer), 0 differences in any arm's choice or any alarm verdict. FAST records fewer votes, so quiz-accuracy statistics need a run without it.
+

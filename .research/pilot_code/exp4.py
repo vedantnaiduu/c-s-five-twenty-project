@@ -76,17 +76,37 @@ def soft(code, t, order):
     return (best if s[best] > s['c0'] else 'c0'), s
 
 
-def preds3(t, call, seed):
+# Opt-in switches (all off by default, so the default run is the frozen Dec 9 behaviour):
+#   FAST=1    skip quiz calls that cannot change the outcome (same decisions, fewer recorded votes)
+#   READER=1  when the function returns str, read an unquoted ANSWER as text (Dec 12 change B, passed its check)
+FAST, READER = bool(os.environ.get('FAST')), bool(os.environ.get('READER'))
+
+
+def preds3(t, call, seed, stop=None):
+    """Up to 3 spec-only predictions. `stop(out)` may end the loop early; it is only consulted when FAST is set."""
     out = []
     for j in range(3):
+        if FAST and stop and stop(out):
+            break
         txt = S.chat([{"role": "user", "content": OLD_Q % (S.B[t['task']]['prompt'], call)}], seed + j, 700, 0.7)
         m = S.ANS.findall(txt) if '[CUT OFF]' not in txt else []
-        out.append(m[-1] if m else None)
+        p = m[-1] if m else None
+        if READER and p and S.lit(p) is None and t.get('ann') == 'str':
+            p = repr(p.strip())
+        out.append(p)
     return out
 
 
+def _vote_settled(out):
+    """After 2 predictions the strict majority of 3 is already fixed if they agree, or if neither is readable."""
+    if len(out) < 2:
+        return False
+    a, b = [S.lit(p) if p else None for p in out[:2]]
+    return (a is None and b is None) or (a is not None and a == b)
+
+
 def vote_old(t, call, seed):
-    preds = [S.lit(p) if p else None for p in preds3(t, call, seed)]
+    preds = [S.lit(p) if p else None for p in preds3(t, call, seed, _vote_settled)]
     c = [p for p in preds if p]
     if not c:
         return None
@@ -106,6 +126,8 @@ def check_old(t, prop_code, seed):
     for i in d[:2]:
         p = vote_old(t, calls[i], seed + i * 10 + 5)
         votes.append('prop' if p is not None and p == S.lit(v1[i]) else ('c0' if p is not None and p == S.lit(v0[i]) else None))
+        if FAST and votes[-1] != 'prop':
+            break  # a switch needs every asked input to back the challenger
     return all(v == 'prop' for v in votes), 'votes %s' % votes
 
 
@@ -237,8 +259,20 @@ def verify_alarm(t, seed):
     else:
         checkable, can_dismiss = parsed, True
     for k, (test, (call, exp)) in enumerate(checkable):
-        preds = [val(p) for p in preds3(t, call, seed + 70000 + k * 10) if p]
         o0 = S.run_values(t['c0'], [call])[0]
+
+        def settled(out, exp=exp, o0=o0):
+            # After 2 predictions: stop unless 'confirmed' (all 3 equal the test) or 'refuted' (2 equal the code) is still open.
+            if len(out) < 2:
+                return False
+            ps = [val(p) for p in out if p]
+            n0 = sum(eq(p, val(o0)) for p in ps) if clean(o0) else 0
+            if n0 >= 2:
+                return True
+            can_confirm = len(ps) == 2 and all(eq(p, exp) for p in ps)
+            return not can_confirm and n0 == 0
+
+        preds = [val(p) for p in preds3(t, call, seed + 70000 + k * 10, settled) if p]
         if len(preds) == 3 and all(eq(p, exp) for p in preds):
             v = 'confirmed'; conf.append(test)
         elif clean(o0) and sum(eq(p, val(o0)) for p in preds) >= 2:

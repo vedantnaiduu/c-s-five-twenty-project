@@ -19,8 +19,8 @@ for r in jl_read(CACHE_P):
 
 def chat(messages, seed, max_tokens=600, temperature=0.2):
     key = [messages, seed, max_tokens, temperature]
-    if BUDGET and 'ANSWER:' in messages[-1]["content"]:
-        key.append({'budget': BUDGET})  # budgeted replies never share a cache entry with full-length ones
+    if (BUDGET or LASTCHANCE) and 'ANSWER:' in messages[-1]["content"]:
+        key.append({'budget': BUDGET, 'lastchance': LASTCHANCE})  # these replies never share a cache entry with full-length ones
     k = hashlib.sha256(json.dumps(key).encode()).hexdigest()
     if k in CACHE:
         return CACHE[k]
