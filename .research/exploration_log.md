@@ -172,3 +172,23 @@ After the dev debugging run, code errors may be fixed. Any change to a rule abov
 **Pass marks for B.** No reply readable today reads differently; of the recovered answers, at least as many correct as incorrect; 0 correct first answers broken on re-scoring.
 
 **Scope.** This tests "no worse than before" on dev tasks, not a gain. A run that counts for the paper also needs an entry in `design/amendments.md` and the team's approval.
+
+## Dec 12 result: 16-task dev debugging run of the Dec 11 arms (exploratory; these tasks were already seen)
+
+16 alarm tasks from the first 40 dev tasks (`gen4.py` N_ALARMS=15, no Reflexion arm; `exp4.py`). First answer correct on 9 (false alarms).
+
+| Arm | Correct (of 16) | broke | fixed |
+|---|---|---|---|
+| keep | 9 | 0 | 0 |
+| kos | 10 | 0 | 1 |
+| m, a, p, ma, map | 10 each | 0 | 1 |
+
+Every arm made the same choice as kos on every task (the note-based arms picked a note-based candidate on the same 2 tasks). No arm changed an outcome.
+
+- **Alarm verification.** Dismissed 7 alarms: 6 with a correct first answer, 1 with a wrong one (`check_integer`; no correct candidate existed, so no harm). Confirmed 1 (first answer wrong). Unclear on 8 (3 correct, 5 wrong first answers).
+- **Docstring examples are not clean ground truth.** They flagged 3 first answers, and 1 of those is correct by EvalPlus: `fix_spaces`, whose printed examples in this copy of the benchmark have collapsed whitespace (`' Example 3'` -> `'_Example-3'`) and contradict the description. `sort_array`'s printed examples also contradict its description. No switch followed because every candidate failed the same examples.
+- **Candidates.** Of 7 wrong first answers, 2 had a correct candidate with same-prompt sampling and 2 with note-based sampling. No gain from notes here.
+- **Speed.** About 135 quiz replies, 44 generations cut at the cap, almost all on `sort_array`, `fix_spaces` and `add3Numbers`. See the Dec 12 pre-registration above.
+
+Too few tasks to judge any bar; this run only shows the code works and where the evidence comes from.
+
