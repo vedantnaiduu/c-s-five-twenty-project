@@ -7,6 +7,12 @@ from lab.model import ModelError
 MODEL = 'qwen3.5:9b'
 import os
 CAP = int(os.environ.get('CAP', 4000))
+# Optional reply budget for quiz prompts (those that ask for an "ANSWER:" line). 0 = off (the frozen behaviour).
+# When set, a quiz reply that reaches BUDGET tokens without finishing is stopped and the model is asked once for its
+# final line, instead of running to CAP and being re-asked up to 3 times. Not part of the Dec 9 rule: opt-in only.
+BUDGET = int(os.environ.get('BUDGET', 0))
+WRAP_UP = ("Time is up. Do not reason any further. Reply with exactly one line and nothing else: "
+           "ANSWER: <the return value as a Python literal>")
 # Raw pilot data lives outside git (see .git/info/exclude). Override with the PILOT environment variable.
 PILOT = os.environ.get('PILOT', REPO + '/.pilot_data/kos4')
 os.makedirs(PILOT, exist_ok=True)
@@ -15,6 +21,15 @@ class Qwen35:
     def __init__(self, model=MODEL):
         self.model, self.calls, self.lock = model, 0, threading.Lock()
     def chat(self, messages, seed, max_tokens=900, temperature=0.2):
+        if BUDGET and 'ANSWER:' in messages[-1]["content"]:
+            text, cut = self._chat(messages, seed, BUDGET, temperature)
+            if not cut:
+                return text
+            last, _ = self._chat(messages + [{"role": "assistant", "content": text}, {"role": "user", "content": WRAP_UP}],
+                                 seed, 80, 0)
+            with self.lock:
+                open(PILOT + '/forced.log', 'a').write(json.dumps({"seed": seed, "head": messages[-1]["content"][:80], "last": last[:120]}) + "\n")
+            return text + "\n[TIME UP]\n" + last
         max_tokens = max(max_tokens, CAP)
         # Never return a cut-off reply: re-ask with a new seed (up to 2 times), then return the last reply marked cut off.
         for k in range(3):

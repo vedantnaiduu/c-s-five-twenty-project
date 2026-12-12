@@ -149,3 +149,26 @@ Other findings:
 - p: at least as many correct as kos, 0 broken, and more wrong first answers with a correct candidate than the same-prompt samples give.
 
 After the dev debugging run, code errors may be fixed. Any change to a rule above is written here, with its reason, before the judging run.
+
+## Dec 12 pre-registration: reply budget for the quiz step, and unquoted text answers (written before the check)
+
+**Why.** On some tasks the quiz reply never reaches its `ANSWER:` line: the model reaches a value, doubts it, and re-derives it until the 4,000-token cap, and is then re-asked up to 3 times. In the 15-task dev run, `sort_array` and `fix_spaces` account for most of 44 cut-off generations. Separately, 8 of 44 finished replies were discarded because the model wrote a text answer without quote marks (`ANSWER: _Example_3`), which `lit()` rejects.
+
+**Change A (budget).** A quiz reply (a prompt that asks for an `ANSWER:` line) that has not finished at BUDGET tokens is stopped. The model then gets its own reply so far plus one message: "Time is up. Do not reason any further. Reply with exactly one line and nothing else: ANSWER: <the return value as a Python literal>" (80 tokens, temperature 0). The quiz prompt is unchanged, and a reply that finishes inside the budget is identical to the full-length reply. Code: `pilot_code/common.py` (`BUDGET`, off by default).
+
+**Change B (reader).** When the function's declared return type is `str` and the `ANSWER:` text is not a Python literal, read the text as a string.
+
+**Already seen (Dec 11, before this entry).** 12 comparisons from 3 tasks: forced answer equal to the full-length answer in 6 of 7 at about 1,000 tokens and 5 of 5 at about 1,500 tokens. The 8 unquoted answers above. Nothing else.
+
+**Check.** Replay on cached full-length replies from dev tasks: cut each over-budget reply at the budget, ask for the final line, compare. Needs at least 40 over-budget replies from at least 6 tasks; with fewer, the result is "not enough data" and the budget stays off. Correctness is scored against the benchmark's reference solution (scoring only).
+
+**Pass marks for A, per budget (all three).**
+- Same answer as the full-length reply in at least 90% of replies where both are readable.
+- Correct quiz answers: budgeted count no lower than full-length count minus 1.
+- Re-scoring every task with budgeted replies: 0 correct first answers broken, and kos correct on at least as many tasks as with full-length replies.
+
+**Budget choice.** Candidates 1,500, 2,000 and 2,500 tokens; the smallest that passes is used. If none passes, the fallback (ask for the final line only at the 4,000-token cap, replacing the 2 re-asks) is judged by the same marks. If that fails too, nothing changes.
+
+**Pass marks for B.** No reply readable today reads differently; of the recovered answers, at least as many correct as incorrect; 0 correct first answers broken on re-scoring.
+
+**Scope.** This tests "no worse than before" on dev tasks, not a gain. A run that counts for the paper also needs an entry in `design/amendments.md` and the team's approval.
