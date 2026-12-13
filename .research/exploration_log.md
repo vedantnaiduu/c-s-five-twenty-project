@@ -247,3 +247,41 @@ Each is reported as met or not met, with the counts. The whole-benchmark pass ra
 
 **Not allowed after the run starts.** Changing a rule, a switch, a prompt or the task set; dropping tasks; re-running a finished task. Anything found afterwards is reported as exploratory.
 
+
+## Dec 13 result: the held-out run (one pass, pre-registered Dec 12)
+
+385 tasks, 359 scorable, 194 alarm tasks (first answer correct on 118, wrong on 76). Code at f050c40, build `9b-q4_K_M`. Scored with `pilot_code/score_heldout.py`, written before any total was seen.
+
+| Arm | Correct (of 194) | broke (of 118) | fixed (of 76) | Whole benchmark (of 359) |
+|---|---|---|---|---|
+| keep | 118 | 0 | 0 | 259 (72.1%) |
+| refl | 107 | 36 | 25 | 248 (69.1%) |
+| **kos (primary)** | **128** | **0** | **10** | **269 (74.9%)** |
+| m | 133 | 0 | 15 | 274 (76.3%) |
+| a | 134 | 3 | 19 | 275 (76.6%) |
+| ma | 135 | 3 | 20 | 276 (76.9%) |
+| p | 139 | 2 | 23 | 280 (78.0%) |
+| map | 141 | 3 | 26 | 282 (78.6%) |
+
+**Primary questions: all three met.**
+- P1 met. Only kos correct on 39 tasks, only refl correct on 18; exact two-sided McNemar p = 0.0075.
+- P2 met. kos broke 0 of 118 (0%); refl broke 36 (30.5%).
+- P3 met. kos 128, keep 118.
+
+**Secondary bars.**
+- m: met (+5 over kos, 0 broken).
+- ma: not met (+7, but 3 broken).
+- a: not met (+6, 64 of 74 dismissed alarms = 86% with a correct first answer, but 3 broken).
+- p: not met (+11, note-based coverage 44 of 76 against 35 of 76, but 2 broken).
+- map had no bar.
+
+**Descriptive.** kos against keep: 10 tasks gained, 0 lost (exact McNemar p = 0.002). refl against keep: 25 gained, 36 lost (p = 0.20), so this run does not show that Reflexion is worse than keeping the first answer. By benchmark, alarm tasks correct:
+
+| Benchmark | n | keep | refl | kos | m | a | ma | p | map |
+|---|---|---|---|---|---|---|---|---|---|
+| HumanEval | 61 | 53 | 46 | 53 | 56 | 56 | 57 | 59 | 58 |
+| MBPP | 133 | 65 | 61 | 75 | 77 | 78 | 78 | 80 | 83 |
+
+All of the kos gain is on MBPP. Broken first answers: `mbpp_451` and `mbpp_800` (p, a, ma, map) and `mbpp_610` (a, ma, map).
+
+**Incidents.** (1) The session ended and stopped the run at about 7:28 pm; resumed at 7:30. (2) The laptop lost its network from about 9:01 pm and the retries ran out at 9:24; resumed at 10:22. (3) One HTTP 500 on `mbpp_643`; retried, as nothing had been saved. (4) At 12:15 am writing a cache file raised "dictionary changed size during iteration" after the task's row had been saved; the next pass did the remaining tasks. Only the supervisor script changed. Final check: 194 rows, no duplicates, none missing, no missing labels. While the run was in progress, the rows of three finished tasks were displayed during a file check; no totals were computed and nothing was changed.
