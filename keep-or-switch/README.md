@@ -1,4 +1,4 @@
-# Keep-or-Switch: results so far
+# Keep-or-Switch and the Qwen replication: results
 
 **In one line:** when a small model's first answer fails a test the model wrote itself, Keep-or-Switch improved the final answer without breaking any correct one, while Reflexion broke 31% of the correct ones.
 
@@ -7,7 +7,7 @@ Model: `qwen3.5:9b` for every role. Last updated Dec 13, 2026.
 | Part | Status |
 |---|---|
 | Extension: Keep-or-Switch on 359 fresh tasks | **Done** (below) |
-| Replication: first answer vs Reflexion with Qwen on all 558 tasks | **Running.** Results will be added here |
+| Replication: first answer vs Reflexion with Qwen on all 558 tasks | **Done** ([jump to it](#replication-does-reflexion-help-qwen)) |
 | Earlier check of the paper's saved GPT-4 answers | Done, in `results/replication.json` |
 
 ## The problem
@@ -59,6 +59,25 @@ Each adds something to Keep-or-Switch. All but the last had a pass mark, and eac
 
 `map` scored highest, but it was not the method we named in advance. It is a lead to confirm on fresh tasks, not the headline.
 
+## Replication: does Reflexion help Qwen?
+
+**No.** The paper's loop (up to 5 tries, stopping when the model's own tests pass) did not help Qwen on HumanEval and hurt it on MBPP.
+
+Scored on the benchmarks' original tests, as in the paper:
+
+| Benchmark | | First answer | Reflexion | Correct answers broken | Wrong answers fixed | p |
+|---|---|---|---|---|---|---|
+| HumanEval | Paper, GPT-4 | 80.1% | 91.0% | | | |
+| | **Ours, Qwen** (161 tasks) | 88.2% | 87.6% | 12 | 11 | 1.00 |
+| MBPP | Paper, GPT-4 | 80.1% | 77.1% | | | |
+| | **Ours, Qwen** (397 tasks) | 76.3% | 71.3% | 41 | 21 | **0.015** |
+
+- The drop on MBPP matches the paper's direction. The paper's gain on HumanEval did not appear.
+- The cause is wrong tests: 312 of 558 first answers failed one of the model's own tests, and 224 of those 312 (72%) were correct.
+- Under the strict EvalPlus tests the pattern is the same, but the drops are not significant: HumanEval 82.6% to 80.1% (p = 0.60), MBPP 65.9% to 62.8% (355 tasks, p = 0.18).
+- This uses a different, smaller model, so it tests whether the paper's finding carries over. It does not re-measure GPT-4. The benchmark file in the paper's repository has 161 HumanEval tasks.
+- These scores differ from the Keep-or-Switch tables above, which use only the 359 fresh tasks and the strict tests. 389 of the 558 answers come from the same runs.
+
 ## What we cannot claim
 
 - The gain over keeping the first answer is modest: 10 tasks, all on MBPP. Plain Keep-or-Switch tied on HumanEval.
@@ -76,7 +95,7 @@ Each adds something to Keep-or-Switch. All but the last had a pass mark, and eac
 | Keep-or-Switch and the upgrades | [`exp4.py`](../.research/pilot_code/exp4.py): `kos()`, `decide()` |
 | Writes first answers, tests, fresh answers and Reflexion | [`gen4.py`](../.research/pilot_code/gen4.py) |
 | Scoring | [`score_heldout.py`](../.research/pilot_code/score_heldout.py) |
-| Qwen replication (running) | [`replicate_qwen.py`](../.research/pilot_code/replicate_qwen.py) |
+| Qwen replication | [`replicate_qwen.py`](../.research/pilot_code/replicate_qwen.py), [`score_replication.py`](../.research/pilot_code/score_replication.py), data in `replication/` |
 | Full dated log, including what failed | [`exploration_log.md`](../.research/exploration_log.md) |
 
 | File in `heldout_run/` | One row per | Contents |
@@ -93,4 +112,5 @@ No model or GPU needed. From the repository root:
 
 ```
 PILOT=keep-or-switch/heldout_run python3 .research/pilot_code/score_heldout.py
+python3 .research/pilot_code/score_replication.py keep-or-switch/replication/qwen_replication.jsonl
 ```

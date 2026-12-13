@@ -24,7 +24,7 @@ This is the code behind every result in `../exploration_log.md`. It is a snapsho
 | Dec 10 | `rerun3k.py`, `exp3.py`, `probe.py` | Cut-off-free rerun, the three pre-registered experiments, the "understands more than it writes" probe |
 | Dec 11-13, **final** | `gen4.py`, `exp4.py`, `score_heldout.py` | Generate, run every Keep-or-Switch version, score. These produced the held-out results in `keep-or-switch/` |
 | Dec 12 | `budget_check.py` | Reply-length limit check (failed, not used) |
-| Dec 13 | `replicate_qwen.py` | First answer vs Reflexion with Qwen on all 558 tasks |
+| Dec 13 | `replicate_qwen.py`, `score_replication.py` | First answer vs Reflexion with Qwen on all 558 tasks |
 | Diagnosis | `analysis/cmp_refl.py`, `analysis/diag_block.py`, `analysis/taxonomy.py`, `analysis/failfrac.py` | Which method fixed or broke which task, why votes failed, and how wrong answers fail the hidden tests |
 
 Hidden EvalPlus tests are used only for scoring and for the after-the-fact diagnosis scripts. No selection rule reads them.

@@ -285,3 +285,18 @@ Each is reported as met or not met, with the counts. The whole-benchmark pass ra
 All of the kos gain is on MBPP. Broken first answers: `mbpp_451` and `mbpp_800` (p, a, ma, map) and `mbpp_610` (a, ma, map).
 
 **Incidents.** (1) The session ended and stopped the run at about 7:28 pm; resumed at 7:30. (2) The laptop lost its network from about 9:01 pm and the retries ran out at 9:24; resumed at 10:22. (3) One HTTP 500 on `mbpp_643`; retried, as nothing had been saved. (4) At 12:15 am writing a cache file raised "dictionary changed size during iteration" after the task's row had been saved; the next pass did the remaining tasks. Only the supervisor script changed. Final check: 194 rows, no duplicates, none missing, no missing labels. While the run was in progress, the rows of three finished tasks were displayed during a file check; no totals were computed and nothing was changed.
+
+## Dec 13 result: Qwen replication of first answer vs Reflexion
+
+All 558 benchmark tasks (161 HumanEval, 397 MBPP), build `9b-q4_K_M`, the loop in `lab/experiments.py` (up to 5 tries). 389 tasks reuse the pod trial and held-out run; 169 were run on Dec 13 with the same seeds. Descriptive; no pass mark was set. Scored with `pilot_code/score_replication.py`.
+
+| Tests | Benchmark | n | First answer | Reflexion | broke | fixed | McNemar p |
+|---|---|---|---|---|---|---|---|
+| Original | HumanEval | 161 | 142 (88.2%) | 141 (87.6%) | 12 | 11 | 1.00 |
+| Original | MBPP | 397 | 303 (76.3%) | 283 (71.3%) | 41 | 21 | 0.015 |
+| Original | both | 558 | 445 (79.7%) | 424 (76.0%) | 53 | 32 | 0.030 |
+| EvalPlus | HumanEval | 161 | 133 (82.6%) | 129 (80.1%) | 18 | 14 | 0.60 |
+| EvalPlus | MBPP | 355 | 234 (65.9%) | 223 (62.8%) | 33 | 22 | 0.18 |
+| EvalPlus | both | 516 | 367 (71.1%) | 352 (68.2%) | 51 | 36 | 0.13 |
+
+Alarms: 312, of which 224 had a first answer that passes the original tests. The laptop was offline from about 1:53 to 2:03 pm; tasks that failed then saved nothing and were run afterwards. 0 duplicates, 0 missing.
