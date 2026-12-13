@@ -1,11 +1,11 @@
-# Pilot experiment code (Dec 8-10, 2026)
+# Pilot experiment code (Dec 8-13, 2026)
 
 This is the code behind every result in `../exploration_log.md`. It is a snapshot of the scratchpad where the pilots ran, and it is not part of `lab/`. Raw model outputs, caches and logs are not committed.
 
 ## Running it
 
 - It needs Ollama with `qwen3.5:9b`, this repo's `lab/` package, and macOS (for the sandbox).
-- `common.py` hard-codes the scratchpad folder as `PILOT`. Change it to a local folder first.
+- Set the `PILOT` environment variable to a local folder for inputs and outputs.
 - Inputs it expects in that folder:
   - `pool.jsonl` (first answers and self-tests)
   - `ksw_rows.jsonl` / `rows3k.jsonl` (fresh samples, test inputs, Reflexion output)
@@ -22,6 +22,9 @@ This is the code behind every result in `../exploration_log.md`. It is a snapsho
 | KoS v2 | `propose_verify.py` | Agreement proposes, a prediction / multiple-choice / reading check decides |
 | Hybrid | `hybrid.py` | KoS v2, else Reflexion's code through the same check |
 | Dec 10 | `rerun3k.py`, `exp3.py`, `probe.py` | Cut-off-free rerun, the three pre-registered experiments, the "understands more than it writes" probe |
+| Dec 11-13, **final** | `gen4.py`, `exp4.py`, `score_heldout.py` | Generate, run every Keep-or-Switch version, score. These produced the held-out results in `keep-or-switch/` |
+| Dec 12 | `budget_check.py` | Reply-length limit check (failed, not used) |
+| Dec 13 | `replicate_qwen.py` | First answer vs Reflexion with Qwen on all 558 tasks |
 | Diagnosis | `analysis/cmp_refl.py`, `analysis/diag_block.py`, `analysis/taxonomy.py`, `analysis/failfrac.py` | Which method fixed or broke which task, why votes failed, and how wrong answers fail the hidden tests |
 
 Hidden EvalPlus tests are used only for scoring and for the after-the-fact diagnosis scripts. No selection rule reads them.

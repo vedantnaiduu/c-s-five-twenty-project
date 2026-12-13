@@ -20,6 +20,12 @@ The plan replicates the paper's Python results from its saved GPT-4 answers and
 extends them by studying what agents pass to each other after a test fails,
 including a new Test Checker agent.
 
+## Keep-or-Switch (the extension)
+
+**Start here:** [`keep-or-switch/README.md`](keep-or-switch/README.md) explains the method, the results, their limits and where the code is.
+
+The final report below was written before Keep-or-Switch and does not include it yet.
+
 ## Final report and results
 
 - [`report/final_report.pdf`](report/final_report.pdf) - the final report (draft until each member fills in the contributions section in `report/template.html`)

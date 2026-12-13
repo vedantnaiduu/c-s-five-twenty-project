@@ -1,4 +1,6 @@
-# Research notes: Keep-or-Switch for a small local model (Dec 8-10, 2026)
+# Research notes: Keep-or-Switch for a small local model (Dec 8-13, 2026)
+
+> **Final results are in [`keep-or-switch/README.md`](../keep-or-switch/README.md).** This folder is the working history. The numbers below are from practice tasks and are out of date as results.
 
 Working notes from Vedant's design exploration. These are pilot findings on the dev split only (the first 173 tasks in the fixed hashed order). They are not report numbers; report numbers will come from `results/*.json` through `lab/report.py` after the held-out run.
 
@@ -40,10 +42,11 @@ Working notes from Vedant's design exploration. These are pilot findings on the 
 | `exploration_log.md` | Chronological log of every design tried, with dev results and the pre-registrations |
 | `reports/Breaking small model generation bottleneck.md` | Dec 9 research report: diagnosis, thesis, ranked experiments |
 | `research_notes/Breaking small model generation bottleneck/` | Notes behind that report (our diagnosis plus four literature reviews) |
+| `reports/Keep or Switch novelty check.md`, `research_notes/Keep or Switch novelty check/` | Dec 12 check of what is new, and the closest published work |
 | `scraped_ideas.md`, `selection_methods.md`, `codex_selection_ideas.md`, `gemini_deep_research_selection.md` | Idea sources for choosing between candidate programs |
 | `literature.md`, `repos.md`, `method_brief.md`, `*_hypotheses.md`, `review_*.md`, `gemini_deep_research.md` | Dec 8 background research and reviews |
 | `egm/` | Structured review reports of the Dec 8 plan |
 | `pilot_code/` | The pilot experiment code (`README.md` maps each file to a result) |
 | `pilot_code/KNOWN_ISSUES.md` | What the pilot experiments were doing wrong, and what was fixed |
 
-Raw pilot data (model outputs, caches, logs) stays in a local scratchpad and is not committed.
+Raw pilot data (model outputs, caches, logs) is not committed. The held-out run's data is in `keep-or-switch/heldout_run/`.
